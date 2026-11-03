@@ -1,5 +1,5 @@
 # CI: se ejecuta en cada push a la rama principal y en cada PR.
-# Los PRs de Dependabot que pasan todos los jobs se mergean automáticamente.
+# MergeGuard decide qué PR de Dependabot se fusionan.
 name: CI
 
 on:
@@ -39,26 +39,3 @@ jobs:
         run: find . -name '*.js' -not -path '*/node_modules/*' -not -path './dist/*' -print0 | xargs -0 -r -n1 node --check
       - name: Tests del orquestador
         run: node --test test/*.test.js
-
-  # Si todos los jobs anteriores pasan y el PR es de Dependabot, se hace merge solo.
-  # Las subidas de versión major se quedan abiertas para revisarlas a mano.
-  automerge:
-    name: Auto-merge Dependabot
-    needs: [test]
-    if: github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      pull-requests: write
-      actions: write
-    steps:
-      - name: Leer datos del PR de Dependabot
-        id: meta
-        uses: dependabot/fetch-metadata@21025c705c08248db411dc16f3619e6b5f9ea21a # v2.5.0
-      - name: Merge (patch/minor o seguridad no-major)
-        if: steps.meta.outputs.update-type != 'version-update:semver-major'
-        env:
-          PR_URL: ${{ github.event.pull_request.html_url }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          gh pr merge "$PR_URL" --squash --delete-branch
