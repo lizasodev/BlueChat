@@ -40,5 +40,8 @@
     "mobile"
   ],
   "author": "",
-  "license": "MIT"
+  "license": "MIT",
+  "devDependencies": {
+    "jsdom": "^27.0.1"
+  }
 }
