@@ -211,7 +211,8 @@ const VENDOR_FILES = {
   'purify.js': path.join(projectRoot, 'node_modules', 'dompurify', 'dist', 'purify.min.js')
 };
 app.get('/vendor/:file', (req, res) => {
-  const file = VENDOR_FILES[req.params.file];
+  // Solo claves propias: «toString» o «__proto__» devolverían propiedades heredadas del objeto
+  const file = Object.hasOwn(VENDOR_FILES, req.params.file) ? VENDOR_FILES[req.params.file] : null;
   if (!file) return res.status(404).end();
   // La ruta es fija (de la lista de arriba): se permite aunque el proyecto esté en una carpeta oculta
   res.type('application/javascript').set('Cache-Control', 'public, max-age=3600').sendFile(file, { dotfiles: 'allow' });
