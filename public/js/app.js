@@ -676,6 +676,28 @@ async function loadSessions() {
   }
 }
 
+// Grupo por fecha de la última actividad (Hoy, Ayer, Últimos 7 días...)
+function sessionGroupLabel(ts) {
+  const date = new Date(ts || 0);
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const days = Math.floor((today - new Date(date).setHours(0, 0, 0, 0)) / 86400000);
+  if (days <= 0) return 'Hoy';
+  if (days === 1) return 'Ayer';
+  if (days < 7) return 'Últimos 7 días';
+  if (days < 30) return 'Últimos 30 días';
+  return 'Anteriores';
+}
+
+// Hora (hoy) o fecha corta de la última actividad
+function sessionTimeLabel(ts) {
+  if (!ts) return '';
+  const date = new Date(ts);
+  const sameDay = date.toDateString() === new Date().toDateString();
+  return sameDay
+    ? date.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })
+    : date.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }).replace('.', '');
+}
+
 function renderSessionsList(sessions) {
   lastSessionsList = sessions;
   sessionsList.innerHTML = '';
@@ -691,11 +713,21 @@ function renderSessionsList(sessions) {
     return;
   }
 
+  let currentGroup = null;
   visible.forEach(sess => {
+    const group = sessionGroupLabel(sess.updatedAt || sess.createdAt);
+    if (group !== currentGroup) {
+      currentGroup = group;
+      const heading = document.createElement('div');
+      heading.className = 'sidebar-section-title';
+      heading.textContent = group;
+      sessionsList.appendChild(heading);
+    }
     const item = document.createElement('div');
     item.className = 'session-item' + (sess.id === activeSessionId ? ' active' : '');
     item.innerHTML = `
       <span class="session-title-text" title="${escapeHtml(sess.title)}">${escapeHtml(sess.title)}</span>
+      <span class="session-time">${escapeHtml(sessionTimeLabel(sess.updatedAt || sess.createdAt))}</span>
       <button class="session-del-btn" title="Eliminar chat" aria-label="Eliminar chat" data-id="${sess.id}">
         <svg><use href="#i-trash"/></svg>
       </button>
@@ -4315,6 +4347,9 @@ let deferredInstallPrompt = null;
 const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const isIos = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+// En la app de Android el contenedor nativo ya deja el hueco de las barras: no duplicar el safe-area
+if (typeof window.Zer0CodeAndroid?.changeServer === 'function') document.documentElement.classList.add('in-android-app');
+
 // App de Android (WebView): expone window.Zer0CodeAndroid para volver a la pantalla de elegir servidor
 function inAndroidApp() {
   return typeof window.Zer0CodeAndroid?.changeServer === 'function';
