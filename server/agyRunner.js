@@ -3,20 +3,18 @@ import path from 'path';
 import os from 'os';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
+import { agyBinaryPath } from './toolsManager.js';
 import { activeProcesses, writeTempAttachments, removeTempDir, releaseProcess } from './claudeRunner.js';
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-/**
- * Binario de Antigravity CLI (el instalador oficial lo deja en ~/.local/bin; si no, el del PATH)
- */
+/** Binario de Antigravity CLI (donde lo deja su instalador oficial, o el del PATH) */
 export function getAgyBinary() {
-  const local = path.join(os.homedir(), '.local', 'bin', process.platform === 'win32' ? 'agy.exe' : 'agy');
-  return fs.existsSync(local) ? local : 'agy';
+  return agyBinaryPath() || 'agy';
 }
 
 export function hasAgy() {
-  return fs.existsSync(path.join(os.homedir(), '.local', 'bin', process.platform === 'win32' ? 'agy.exe' : 'agy'));
+  return !!agyBinaryPath();
 }
 
 // Antigravity solo distingue entre aprobar todo o denegar (sin terminal) lo que pide aprobación

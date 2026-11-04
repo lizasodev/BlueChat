@@ -3188,6 +3188,11 @@ kbd {
     margin-top: auto;
   }
 
+  /* En móvil la cuota se consulta en «Uso y gasto», no en el menú de la cuenta */
+  .user-menu .plan-mini {
+    display: none !important;
+  }
+
   .sidebar-backdrop {
     position: fixed;
     inset: 0;

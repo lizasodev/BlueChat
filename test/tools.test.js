@@ -77,3 +77,12 @@ test('herramientas: el extractor saca solo lo pedido, con permisos y sin salirse
   assert.equal(fs.existsSync(path.join(dest, '..', 'fuera.txt')), false);
   assert.equal(fs.existsSync(path.join(dest, 'bundle', 'truncado')), false);
 });
+
+test('herramientas: Antigravity se instala con el instalador oficial de Google', () => {
+  const linux = toolSpecs({ platform: 'linux', arch: 'x64', musl: false });
+  assert.equal(linux.agy.installer.url, 'https://antigravity.google/cli/install.sh');
+  assert.deepEqual(linux.agy.installer.run('/tmp/x/install.sh'), ['bash', ['/tmp/x/install.sh']]);
+  const win = toolSpecs({ platform: 'win32', arch: 'x64' });
+  assert.equal(win.agy.installer.url, 'https://antigravity.google/cli/install.ps1');
+  assert.equal(win.agy.installer.run('C:\\t\\install.ps1')[0], 'powershell.exe');
+});

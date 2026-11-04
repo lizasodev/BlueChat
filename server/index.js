@@ -74,7 +74,7 @@ import {
 } from './modelsManager.js';
 
 import { refreshPricing, getPricingInfo } from './pricingManager.js';
-import { PROVIDERS, providerOf, getProviderModels, getProvidersStatus, executeWithProvider, setGeminiBackend, waitForCodexCatalog, onCodexCatalogUpdated } from './providers.js';
+import { PROVIDERS, providerOf, getProviderModels, getProvidersStatus, invalidateProvidersStatus, executeWithProvider, setGeminiBackend, waitForCodexCatalog, onCodexCatalogUpdated } from './providers.js';
 import {
   summarizeResultCost,
   recordUsage,
@@ -331,7 +331,11 @@ function pushIfAway(username, payload) {
 
 // Avisos de permiso: a la web abierta y, por push, al móvil aunque la app esté cerrada
 // Progreso de la instalación de herramientas: a todos (las cuentas dependen de ellas)
-setToolsNotifier((data) => broadcast(data));
+setToolsNotifier((data) => {
+  // Con una herramienta nueva cambian los motores disponibles (p. ej. Gemini con Antigravity)
+  if (data.status === 'done' || data.status === 'removed') invalidateProvidersStatus();
+  broadcast(data);
+});
 
 setPermissionNotifier((username, data) => {
   sendToUser(username, data);
@@ -568,7 +572,7 @@ app.get('/api/status', requireAuth, async (req, res) => {
   });
 });
 
-// Herramientas de IA opcionales (Claude Code, Codex, Gemini CLI): se instalan desde Ajustes
+// Herramientas de IA opcionales (Claude Code, Codex, Gemini CLI, Antigravity): se instalan desde Ajustes
 app.get('/api/tools', requireAuth, (req, res) => {
   res.json({ tools: listTools(), canManage: req.user.role === 'admin' });
 });

@@ -1,4 +1,4 @@
-// Herramientas de IA opcionales (Claude Code, Codex y Gemini CLI). Los instaladores ya no las llevan dentro
+// Herramientas de IA opcionales (Claude Code, Codex, Gemini CLI y Antigravity). Los instaladores ya no las llevan dentro
 // (juntas ocupaban más de 700 MB): se instalan desde Ajustes cuando hacen falta. Se descargan del registro de
 // npm el paquete de este sistema, se comprueba su integridad (sha512) y se descomprimen en <datos>/tools, sin
 // necesitar npm. Si no están instaladas desde la app, se usan las de node_modules (desarrollo, VPS) o las del
@@ -7,7 +7,8 @@ import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 import zlib from 'zlib';
-import { execFileSync } from 'child_process';
+import os from 'os';
+import { execFileSync, spawn } from 'child_process';
 import { Readable, Transform } from 'stream';
 import { pipeline } from 'stream/promises';
 import { DATA_DIR, projectRoot } from './paths.js';
@@ -83,8 +84,27 @@ export function toolSpecs({ platform = process.platform, arch = process.arch, mu
       // Un script de JavaScript: se lanza con Node mediante un lanzador
       entry: platform === 'win32' ? 'gemini.cmd' : 'gemini',
       launcher: true
+    },
+    // No está en npm: se instala con el instalador oficial de Google, que deja `agy` en su sitio
+    agy: {
+      id: 'agy',
+      label: 'Antigravity',
+      command: 'agy',
+      sizeMB: 150,
+      installer: platform === 'win32'
+        ? { url: 'https://antigravity.google/cli/install.ps1', file: 'install.ps1', run: (file) => ['powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', file]] }
+        : { url: 'https://antigravity.google/cli/install.sh', file: 'install.sh', run: (file) => ['bash', [file]] }
     }
   };
+}
+
+/** Dónde deja `agy` su instalador oficial (o el del PATH), o null si no está */
+export function agyBinaryPath() {
+  const home = os.homedir();
+  const candidates = isWin
+    ? [path.join(process.env.LOCALAPPDATA || path.join(home, 'AppData', 'Local'), 'agy', 'bin', 'agy.exe'), path.join(home, '.local', 'bin', 'agy.exe')]
+    : [path.join(home, '.local', 'bin', 'agy')];
+  return candidates.find(file => fs.existsSync(file)) || systemBinary('agy');
 }
 
 const SPECS = toolSpecs();
@@ -102,7 +122,7 @@ function readManifest(id) {
 /** Ruta del ejecutable instalado desde la app (o null) */
 export function appToolBinary(id) {
   const spec = SPECS[id];
-  if (!spec || !readManifest(id)) return null;
+  if (!spec || spec.installer || !readManifest(id)) return null;
   const file = path.join(toolDir(id), spec.entry);
   return fs.existsSync(file) ? file : null;
 }
@@ -128,6 +148,7 @@ function systemBinary(command) {
 export function toolBinary(id) {
   const spec = SPECS[id];
   if (!spec) return id;
+  if (spec.installer) return agyBinaryPath() || spec.command;
   return appToolBinary(id) || nodeModulesBinary(spec.command) || (isWin ? `${spec.command}.cmd` : spec.command);
 }
 
@@ -135,6 +156,7 @@ export function toolBinary(id) {
 export function toolAvailable(id) {
   const spec = SPECS[id];
   if (!spec) return true;
+  if (spec.installer) return !!agyBinaryPath();
   return !!(appToolBinary(id) || nodeModulesBinary(spec.command) || systemBinary(spec.command));
 }
 
@@ -166,11 +188,20 @@ const report = (id, patch) => {
 export function listTools() {
   return TOOL_IDS.map((id) => {
     const spec = SPECS[id];
+    const job = installs.get(id);
+    const progressInfo = {
+      installing: job?.status === 'installing',
+      progress: job?.status === 'installing' ? job.progress || 0 : null,
+      error: job?.status === 'error' ? job.error : null
+    };
+    if (spec.installer) {
+      const bin = agyBinaryPath();
+      return { id, label: spec.label, sizeMB: spec.sizeMB, installed: !!bin, source: bin ? 'system' : null, version: null, ...progressInfo };
+    }
     const manifest = readManifest(id);
     const app = appToolBinary(id);
     const bundled = !app && nodeModulesBinary(spec.command);
     const system = !app && !bundled ? systemBinary(spec.command) : null;
-    const job = installs.get(id);
     return {
       id,
       label: spec.label,
@@ -178,9 +209,7 @@ export function listTools() {
       installed: !!(app || bundled || system),
       source: app ? 'app' : bundled ? 'bundled' : system ? 'system' : null,
       version: app ? manifest.version : null,
-      installing: job?.status === 'installing',
-      progress: job?.status === 'installing' ? job.progress || 0 : null,
-      error: job?.status === 'error' ? job.error : null
+      ...progressInfo
     };
   });
 }
@@ -286,11 +315,55 @@ function writeLauncher(dir, spec) {
   else fs.writeFileSync(path.join(dir, spec.entry), '#!/bin/sh\nexec node "$(dirname "$0")/bundle/gemini.js" "$@"\n', { mode: 0o755 });
 }
 
+/** Ejecuta el instalador oficial (descargado por HTTPS desde el dominio del fabricante) */
+async function runOfficialInstaller(id, spec) {
+  const staging = fs.mkdtempSync(path.join(os.tmpdir(), `zer0code-${id}-`));
+  try {
+    const res = await fetch(spec.installer.url, { redirect: 'follow', signal: AbortSignal.timeout(30000) });
+    if (!res.ok) throw new Error(`No se pudo descargar el instalador (${res.status})`);
+    const file = path.join(staging, spec.installer.file);
+    fs.writeFileSync(file, Buffer.from(await res.arrayBuffer()), { mode: 0o700 });
+    report(id, { progress: 20 });
+    const [cmd, args] = spec.installer.run(file);
+    let output = '';
+    await new Promise((resolve, reject) => {
+      const child = spawn(cmd, args, { cwd: staging, env: process.env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
+      const timer = setTimeout(() => { child.kill(); reject(new Error('El instalador tardó demasiado')); }, 10 * 60 * 1000);
+      const collect = (d) => {
+        output = (output + d.toString()).slice(-4000);
+        report(id, { progress: Math.min(90, (installs.get(id)?.progress || 20) + 5) });
+      };
+      child.stdout.on('data', collect);
+      child.stderr.on('data', collect);
+      child.on('error', (err) => { clearTimeout(timer); reject(err); });
+      child.on('close', (code) => {
+        clearTimeout(timer);
+        if (code === 0) resolve();
+        else reject(new Error(`El instalador terminó con error (${code}): ${output.trim().split(/\r?\n/).slice(-3).join(' ')}`));
+      });
+    });
+    if (!agyBinaryPath()) throw new Error('El instalador terminó, pero no se encuentra el ejecutable');
+    report(id, { status: 'done', progress: 100 });
+  } finally {
+    fs.rmSync(staging, { recursive: true, force: true });
+  }
+}
+
 /** Descarga e instala una herramienta (solo una a la vez por herramienta) */
 export async function installTool(id) {
   const spec = SPECS[id];
   if (!spec) throw new Error('Herramienta desconocida para este sistema');
   if (installs.get(id)?.status === 'installing') return;
+  if (spec.installer) {
+    report(id, { status: 'installing', progress: 0, error: null });
+    try {
+      await runOfficialInstaller(id, spec);
+    } catch (err) {
+      report(id, { status: 'error', error: err.message });
+      throw err;
+    }
+    return;
+  }
   report(id, { status: 'installing', progress: 0, error: null });
   const staging = path.join(TOOLS_DIR, `.${id}-${Date.now()}`);
   try {
@@ -342,6 +415,7 @@ export async function installTool(id) {
 /** Desinstalar la copia instalada desde la app (las de node_modules o del sistema no se tocan) */
 export function uninstallTool(id) {
   if (!SPECS[id]) throw new Error('Herramienta desconocida');
+  if (SPECS[id].installer) throw new Error(`${SPECS[id].label} se instala con su instalador oficial: desinstálalo desde el sistema`);
   fs.rmSync(toolDir(id), { recursive: true, force: true });
   installs.delete(id);
   notify({ type: 'tool_install', id, status: 'removed' });
