@@ -2855,13 +2855,7 @@ function setupDropdowns() {
   if (btnModelTrigger) {
     btnModelTrigger.addEventListener('click', (e) => {
       e.stopPropagation();
-      const willOpen = !dropdownModel.classList.contains('open');
-      closeAllDropdowns();
-      if (willOpen) {
-        dropdownModel.classList.add('open');
-        btnModelTrigger.setAttribute('aria-expanded', 'true');
-        placeDropdownMenu(dropdownModel);
-      }
+      openModelPicker();
     });
   }
 
@@ -2902,6 +2896,214 @@ function setupDropdowns() {
     }
   });
 }
+
+// ==========================================================================
+// Selector de modelos (estilo T3 Code): proveedores a la izquierda, buscador y
+// lista en el centro, razonamiento a la derecha. Favoritos con estrella y Ctrl 1…9.
+// En móvil se abre como hoja inferior.
+// ==========================================================================
+const MP_FAV_KEY = 'zer0code_fav_models';
+const MP_TAB_KEY = 'zer0code_model_tab';
+const MP_PROVIDERS = [
+  { id: 'codex', label: 'ChatGPT', icon: 'openai' },
+  { id: 'claude', label: 'Claude', icon: 'claude' },
+  { id: 'gemini', label: 'Gemini', icon: 'gemini' },
+  { id: 'other', label: 'Otros', icon: 'spark' }
+];
+const MP_STAR = '<svg viewBox="0 0 24 24" class="mp2-star-ic"><path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-2.9-5.4 2.9 1.1-6-4.5-4.2 6.1-.8z" fill="currentColor"/></svg>';
+let mpOpen = null;
+
+function mpProviderOf(m) {
+  const p = m.provider || 'claude';
+  return MP_PROVIDERS.some(x => x.id === p) ? p : 'other';
+}
+function mpConnected(provider) {
+  if (provider === 'claude' || provider === 'other') return true;
+  return !!providersStatus?.[provider]?.loggedIn;
+}
+function mpFavorites() {
+  const list = readJsonPref(MP_FAV_KEY);
+  return Array.isArray(list) ? list.filter(id => availableModelsList.some(m => m.id === id)) : [];
+}
+function mpToggleFavorite(id) {
+  const list = mpFavorites();
+  const i = list.indexOf(id);
+  if (i >= 0) list.splice(i, 1); else list.push(id);
+  writePref(MP_FAV_KEY, JSON.stringify(list.slice(0, 20)));
+}
+function mpIcon(id) {
+  return `<svg class="mp2-pic"><use href="#i-${id}"/></svg>`;
+}
+function mpChoose(m) {
+  const provider = mpProviderOf(m);
+  if (!mpConnected(provider)) {
+    showToast(`Conecta ${MP_PROVIDERS.find(p => p.id === provider)?.label || provider} para usar ${shortModelName(m.name)}`);
+    return false;
+  }
+  setModel(m.id, m.name, m.tag);
+  return true;
+}
+
+function closeModelPicker() {
+  if (!mpOpen) return;
+  mpOpen.remove();
+  mpOpen = null;
+  btnModelTrigger?.setAttribute('aria-expanded', 'false');
+}
+
+function openModelPicker() {
+  closeAllDropdowns();
+  if (mpOpen) { closeModelPicker(); return; }
+  const providers = MP_PROVIDERS.filter(p => availableModelsList.some(m => mpProviderOf(m) === p.id));
+  const favs = mpFavorites();
+  let tab = readPref(MP_TAB_KEY, '') || (favs.length ? 'fav' : mpProviderOf(getModelInfo(selectedModel) || {}));
+  if (tab !== 'fav' && !providers.some(p => p.id === tab)) tab = 'fav';
+  let active = -1;
+
+  const root = document.createElement('div');
+  root.className = 'mp2-layer';
+  root.innerHTML = `
+    <div class="mp2" role="dialog" aria-label="Elegir modelo">
+      <nav class="mp2-rail" aria-label="Proveedores"></nav>
+      <div class="mp2-main">
+        <label class="mp2-search"><svg><use href="#i-search"/></svg><input type="text" placeholder="Buscar modelos…" aria-label="Buscar modelos"></label>
+        <div class="mp2-engine" hidden></div>
+        <div class="mp2-list" role="listbox"></div>
+      </div>
+      <aside class="mp2-effort"></aside>
+      <footer class="mp2-foot">
+        <button type="button" class="mp2-link" data-act="add"><svg><use href="#i-plus"/></svg>Añadir modelo</button>
+        <button type="button" class="mp2-link" data-act="sync"><svg><use href="#i-refresh"/></svg>Sincronizar</button>
+      </footer>
+    </div>`;
+  const panel = root.querySelector('.mp2');
+  const rail = root.querySelector('.mp2-rail');
+  const search = root.querySelector('input');
+  const list = root.querySelector('.mp2-list');
+  const engine = root.querySelector('.mp2-engine');
+  const effort = root.querySelector('.mp2-effort');
+
+  const visible = () => {
+    const q = search.value.trim().toLowerCase();
+    if (q) return availableModelsList.filter(m => `${m.name} ${m.id} ${mpProviderOf(m)}`.toLowerCase().includes(q));
+    if (tab === 'fav') return mpFavorites().map(id => availableModelsList.find(m => m.id === id)).filter(Boolean);
+    return availableModelsList.filter(m => mpProviderOf(m) === tab && !(m.legacy && m.id !== selectedModel));
+  };
+
+  const drawRail = () => {
+    const searching = !!search.value.trim();
+    rail.innerHTML = [`<button type="button" class="mp2-tab${tab === 'fav' && !searching ? ' on' : ''}" data-tab="fav" title="Favoritos">${MP_STAR}</button>`,
+      ...providers.map(p => `<button type="button" class="mp2-tab${tab === p.id && !searching ? ' on' : ''}${mpConnected(p.id) ? '' : ' off'}" data-tab="${p.id}" title="${escapeHtml(p.label)}${mpConnected(p.id) ? '' : ' · sin conectar'}">${mpIcon(p.icon)}</button>`)].join('');
+  };
+
+  const drawEngine = () => {
+    const status = providersStatus?.gemini;
+    const show = tab === 'gemini' && !search.value.trim() && Array.isArray(status?.backends) && status.backends.length > 1;
+    engine.hidden = !show;
+    if (!show) return;
+    engine.innerHTML = `<span>Motor</span>${status.backends.map(b => `<button type="button" class="mp2-seg${status.backend === b ? ' on' : ''}" data-backend="${b}">${escapeHtml(GEMINI_BACKEND_LABELS[b] || b)}</button>`).join('')}`;
+  };
+
+  const drawList = () => {
+    const models = visible();
+    const fav = mpFavorites();
+    if (!models.length) {
+      list.innerHTML = `<div class="mp2-empty">${search.value.trim() ? 'Ningún modelo coincide' : tab === 'fav' ? 'Marca modelos con la estrella para tenerlos aquí (y elegirlos con Ctrl+1…9)' : 'No hay modelos'}</div>`;
+      return;
+    }
+    if (active >= models.length) active = models.length - 1;
+    list.innerHTML = models.map((m, i) => {
+      const provider = mpProviderOf(m);
+      const prov = MP_PROVIDERS.find(p => p.id === provider);
+      const fi = fav.indexOf(m.id);
+      const on = mpConnected(provider);
+      const sel = m.id === selectedModel;
+      const sub = m.tag && provider === 'other' ? `<span class="mp2-tag">${escapeHtml(m.tag)}</span>` : '';
+      return `<div class="mp2-row${sel ? ' selected' : ''}${i === active ? ' active' : ''}${on ? '' : ' off'}" role="option" aria-selected="${sel}" data-id="${escapeHtml(m.id)}">
+        ${mpIcon(prov.icon)}
+        <span class="mp2-name">${escapeHtml(shortModelName(m.name))}</span>${sub}
+        ${on ? '' : '<span class="mp2-warn">sin conectar</span>'}
+        ${sel ? '<svg class="mp2-check"><use href="#i-check"/></svg>' : ''}
+        <span class="mp2-grow"></span>
+        ${fi >= 0 && fi < 9 ? `<kbd class="mp2-kbd">Ctrl+${fi + 1}</kbd>` : ''}
+        <button type="button" class="mp2-fav${fi >= 0 ? ' on' : ''}" data-fav="${escapeHtml(m.id)}" title="${fi >= 0 ? 'Quitar de favoritos' : 'Añadir a favoritos'}">${MP_STAR}</button>
+      </div>`;
+    }).join('');
+  };
+
+  const drawEffort = () => {
+    const levels = effortLevelsFor(selectedModel);
+    const info = getModelInfo(selectedModel) || {};
+    if (!levels.length) {
+      effort.innerHTML = `<div class="mp2-eff-head"><span>Razonamiento</span><span class="mp2-eff-model">${escapeHtml(shortModelName(info.name || selectedModel))}</span></div><div class="mp2-empty">Este modelo no admite niveles de razonamiento</div>`;
+      return;
+    }
+    const current = effectiveEffort() || 'auto';
+    effort.innerHTML = `<div class="mp2-eff-head"><span>Razonamiento</span><span class="mp2-eff-model">${escapeHtml(shortModelName(info.name || selectedModel))}</span></div>` +
+      EFFORT_OPTIONS.filter(o => o.value === 'auto' || levels.includes(o.value)).map(o =>
+        `<button type="button" class="mp2-eff${o.value === current ? ' on' : ''}" data-effort="${o.value}" title="${escapeHtml(o.desc)}"><span>${o.label}</span>${o.value === current ? '<svg class="mp2-check"><use href="#i-check"/></svg>' : ''}</button>`).join('');
+  };
+
+  const draw = () => { drawRail(); drawEngine(); drawList(); drawEffort(); place(); };
+
+  const place = () => {
+    if (mobileQuery.matches) { panel.style.left = panel.style.top = ''; return; }
+    const a = btnModelTrigger.getBoundingClientRect();
+    const r = panel.getBoundingClientRect();
+    const left = Math.max(8, Math.min(a.right - r.width, innerWidth - r.width - 8));
+    let top = a.top - r.height - 8;
+    if (top < 8) top = Math.min(a.bottom + 8, innerHeight - r.height - 8);
+    panel.style.left = `${left}px`;
+    panel.style.top = `${Math.max(8, top)}px`;
+  };
+
+  root.addEventListener('click', async (e) => {
+    if (e.target === root) { closeModelPicker(); return; }
+    e.stopPropagation();
+    const t = e.target.closest('[data-tab],[data-fav],[data-effort],[data-backend],[data-act],.mp2-row');
+    if (!t) return;
+    if (t.dataset.tab) { tab = t.dataset.tab; writePref(MP_TAB_KEY, tab); search.value = ''; active = -1; draw(); if (!mobileQuery.matches) search.focus(); }
+    else if (t.dataset.fav) { mpToggleFavorite(t.dataset.fav); drawList(); }
+    else if (t.dataset.effort) { selectedEffort = t.dataset.effort; writePref('zer0code_effort', selectedEffort); renderEffortOptions(); updateModelTrigger(); drawEffort(); }
+    else if (t.dataset.backend) { if (providersStatus.gemini?.backend !== t.dataset.backend) { await setGeminiBackend(t.dataset.backend); draw(); } }
+    else if (t.dataset.act === 'add') { closeModelPicker(); openCustomModelModal(); }
+    else if (t.dataset.act === 'sync') { closeModelPicker(); handleSyncModels(); }
+    else if (t.classList.contains('mp2-row')) {
+      const m = availableModelsList.find(x => x.id === t.dataset.id);
+      // Se queda abierto para poder ajustar el razonamiento; se cierra fuera o con Esc
+      if (m && mpChoose(m)) { drawList(); drawEffort(); }
+    }
+  });
+  search.addEventListener('input', () => { active = search.value.trim() ? 0 : -1; drawRail(); drawEngine(); drawList(); });
+  search.addEventListener('keydown', (e) => {
+    const rows = visible();
+    if (e.key === 'ArrowDown') { e.preventDefault(); active = Math.min(rows.length - 1, active + 1); drawList(); list.querySelector('.mp2-row.active')?.scrollIntoView({ block: 'nearest' }); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); active = Math.max(0, active - 1); drawList(); list.querySelector('.mp2-row.active')?.scrollIntoView({ block: 'nearest' }); }
+    else if (e.key === 'Enter') { e.preventDefault(); const m = rows[active >= 0 ? active : 0]; if (m && mpChoose(m)) closeModelPicker(); }
+    else if (e.key === 'Escape') { e.preventDefault(); closeModelPicker(); }
+  });
+
+  document.body.appendChild(root);
+  mpOpen = root;
+  btnModelTrigger?.setAttribute('aria-expanded', 'true');
+  draw();
+  if (!mobileQuery.matches) search.focus();
+  list.querySelector('.mp2-row.selected')?.scrollIntoView({ block: 'nearest' });
+}
+
+// Ctrl 1…9 en cualquier parte: el favorito de esa posición
+document.addEventListener('keydown', (e) => {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || !/^[1-9]$/.test(e.key)) return;
+  const id = mpFavorites()[Number(e.key) - 1];
+  const m = id && availableModelsList.find(x => x.id === id);
+  if (!m) return;
+  e.preventDefault();
+  if (mpChoose(m)) {
+    if (mpOpen) closeModelPicker();
+    showToast(`Modelo: ${shortModelName(m.name)}`);
+  }
+});
+addEventListener('resize', () => { if (mpOpen) closeModelPicker(); });
 
 // ==========================================================================
 // 10. Interfaz: inicio/conversación, incógnito, personalización y menús
