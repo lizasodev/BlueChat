@@ -1,6 +1,6 @@
 {
   "name": "zer0code",
-  "version": "1.6.2",
+  "version": "1.6.3",
   "description": "Orquestador de agentes con app de escritorio, web y móvil",
   "main": "server/index.js",
   "type": "module",

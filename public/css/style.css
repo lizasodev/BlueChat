@@ -690,6 +690,18 @@ kbd {
 .provider-usage-card h4 { margin: 0 0 8px; }
 .provider-usage-card small, .provider-usage-card p { color: var(--text-2); font-size: 0.8rem; }
 .provider-usage-card p { margin: 6px 0; }
+.quota-row { margin: 10px 0 12px; }
+.quota-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.quota-label { font-size: 0.85rem; color: var(--text-2); }
+.quota-value { font-size: 0.8rem; color: var(--text-2); }
+.quota-value strong { font-size: 1.5rem; font-weight: 600; color: var(--text); letter-spacing: -0.02em; margin-right: 2px; }
+.quota-bar { position: relative; height: 26px; border-radius: 8px; overflow: hidden; border: 1px solid var(--border);
+  background: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--text-2) 14%, transparent) 6px 7px); }
+.quota-fill { position: absolute; inset: 0 auto 0 0; background: color-mix(in srgb, var(--accent) 55%, transparent); transition: width .3s ease; }
+.quota-row.is-warn .quota-fill { background: color-mix(in srgb, #e0a030 60%, transparent); }
+.quota-row.is-full .quota-fill { background: color-mix(in srgb, #e05050 60%, transparent); }
+.quota-reset { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); font-size: 0.72rem; color: var(--text);
+  background: color-mix(in srgb, var(--bg, #000) 55%, transparent); padding: 1px 6px; border-radius: 6px; white-space: nowrap; }
 
 .user-details {
   flex: 1;

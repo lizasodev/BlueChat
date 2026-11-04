@@ -3057,10 +3057,23 @@ function renderProviderUsage() {
     const usage = provider.localUsage;
     const quota = provider.quota;
     const windows = [['Sesión', quota.session], ['Semana', quota.weekly]].filter(([, value]) => value);
-    const limits = quota.available ? windows.map(([label, value]) => `<div>${label}: <strong>${Math.round(100 - value.percent)}% restante</strong> · ${escapeHtml(formatPlanReset(value.resetsAt))}</div>`).join('') : escapeHtml(quota.message);
+    const limits = quota.available ? windows.map(([label, value]) => quotaBarHtml(label, value)).join('') : `<p>${escapeHtml(quota.message)}</p>`;
     const tokens = usage.tokensAvailable ? `${formatTokens(usage.totalTokens)} tokens` : 'tokens no disponibles';
-    return `<article class="provider-usage-card"><h4>${escapeHtml(provider.name)} <small>${escapeHtml(provider.cli)}</small></h4><p>${limits}</p>${quota.scopeLabel ? `<p>${escapeHtml(quota.scopeLabel)}</p>` : ''}<p>Tu uso en Zer0Code: ${usage.responses} ejecuciones (incluye revisiones) · ${tokens}</p>${usage.note ? `<p>${escapeHtml(usage.note)}</p>` : ''}</article>`;
+    return `<article class="provider-usage-card"><h4>${escapeHtml(provider.name)} <small>${escapeHtml(provider.cli)}</small></h4>${limits}${quota.scopeLabel ? `<p>${escapeHtml(quota.scopeLabel)}</p>` : ''}<p>Tu uso en Zer0Code: ${usage.responses} ejecuciones (incluye revisiones) · ${tokens}</p>${usage.note ? `<p>${escapeHtml(usage.note)}</p>` : ''}</article>`;
   }).join('');
+}
+
+// Fila de cuota: porcentaje restante grande y barra con lo que queda (el reinicio, a la derecha)
+function quotaBarHtml(label, win) {
+  const left = Math.max(0, Math.min(100, Math.round(100 - win.percent)));
+  const level = win.percent >= PLAN_CRITICAL_PERCENT ? ' is-full' : win.percent >= PLAN_WARN_PERCENT ? ' is-warn' : '';
+  return `<div class="quota-row${level}">
+    <div class="quota-head"><span class="quota-label">${escapeHtml(label)}</span><span class="quota-value"><strong>${left}%</strong> restante</span></div>
+    <div class="quota-bar" role="meter" aria-label="${escapeHtml(label)}: ${left}% restante" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${left}">
+      <span class="quota-fill" style="width:${left}%"></span>
+      <span class="quota-reset">${escapeHtml(formatPlanReset(win.resetsAt))}</span>
+    </div>
+  </div>`;
 }
 
 // --- Incógnito --------------------------------------------------------------
@@ -3579,24 +3592,24 @@ const PLAN_WARN_PERCENT = 80;
 const PLAN_CRITICAL_PERCENT = 90;
 const PLAN_WINDOW_LABELS = { session: 'la sesión actual', weekly: 'el límite semanal' };
 
-// Ventana más apurada (sesión o semana), si hay datos de suscripción
+// Ventana que se muestra en el chip: la sesión, salvo que la semana esté agotada (es la que bloquea)
 function tightestPlanWindow() {
   const data = planLimitsData;
   if (clientApiKey || !data || !data.success) return null;
   return ['session', 'weekly']
     .filter(key => data[key])
     .map(key => ({ key, ...data[key] }))
-    .sort((a, b) => b.percent - a.percent)[0] || null;
+    .find(win => win.key === 'session' || win.percent >= 100) || (data.weekly ? { key: 'weekly', ...data.weekly } : null);
 }
 
 const PROVIDER_ICONS = { claude: 'claude', codex: 'openai', gemini: 'gemini' };
 
-// Ventana de cuota más apurada (sesión o semana) de un proveedor
+// Ventana de cuota que se muestra en el chip de un proveedor (misma regla que la de Claude)
 function tightestWindow(quota) {
   return ['session', 'weekly']
     .filter(key => quota[key])
     .map(key => ({ key, ...quota[key] }))
-    .sort((a, b) => b.percent - a.percent)[0] || null;
+    .find(win => win.key === 'session' || win.percent >= 100) || (quota.weekly ? { key: 'weekly', ...quota.weekly } : null);
 }
 
 function renderPlanChip() {
@@ -3610,7 +3623,7 @@ function renderPlanChip() {
     return;
   }
   chip.className = `chip-btn plan-chip ${win.percent >= PLAN_CRITICAL_PERCENT ? 'is-full' : win.percent >= PLAN_WARN_PERCENT ? 'is-warn' : ''}`;
-  chip.innerHTML = `<svg class="chip-icon"><use href="#i-claude"/></svg>Claude ${Math.round(win.percent)}%`;
+  chip.innerHTML = `<svg class="chip-icon"><use href="#i-claude"/></svg>Claude ${Math.round(100 - win.percent)}% restante`;
   chip.title = `${win.key === 'session' ? 'Sesión' : 'Semana'}: ${formatPlanReset(win.resetsAt)}`;
   chip.hidden = false;
 }
