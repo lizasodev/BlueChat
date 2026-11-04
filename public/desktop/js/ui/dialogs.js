@@ -394,7 +394,7 @@ export async function openUsage() {
     body.append(h('div', { class: 'hint' }, 'Con suscripción, los precios de API son una referencia, no un cobro. Los tokens locales no equivalen a la cuota de una suscripción.'));
     for (const provider of providerUsage.providers || []) {
       const quota = provider.quota;
-      const limits = [['Sesión', quota.session], ['Semana', quota.weekly]].filter(([, value]) => value).map(([label, value]) => `${label}: ${Math.round(value.percent)}% usado`).join(' · ');
+      const limits = [['Sesión', quota.session], ['Semana', quota.weekly]].filter(([, value]) => value).map(([label, value]) => `${label}: ${Math.round(100 - value.percent)}% restante`).join(' · ');
       const usage = provider.localUsage;
       body.append(h('section', { class: 'provider-usage-card' },
         h('b', null, provider.name),
