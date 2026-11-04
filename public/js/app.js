@@ -3041,7 +3041,7 @@ function renderProviderUsage() {
     const win = provider.quota.available ? tightestWindow(provider.quota) : null;
     if (win) {
       button.className = `chip-btn plan-chip ${win.percent >= PLAN_CRITICAL_PERCENT ? 'is-full' : win.percent >= PLAN_WARN_PERCENT ? 'is-warn' : ''}`;
-      button.innerHTML = `${icon}${escapeHtml(provider.name)} ${Math.round(win.percent)}%`;
+      button.innerHTML = `${icon}${escapeHtml(provider.name)} ${Math.round(100 - win.percent)}% restante`;
       button.title = `${win.key === 'session' ? 'Sesión' : 'Semana'}: ${formatPlanReset(win.resetsAt)}`;
     } else {
       const usage = provider.localUsage;
@@ -3057,7 +3057,7 @@ function renderProviderUsage() {
     const usage = provider.localUsage;
     const quota = provider.quota;
     const windows = [['Sesión', quota.session], ['Semana', quota.weekly]].filter(([, value]) => value);
-    const limits = quota.available ? windows.map(([label, value]) => `<div>${label}: <strong>${Math.round(value.percent)}% usado</strong> · ${escapeHtml(formatPlanReset(value.resetsAt))}</div>`).join('') : escapeHtml(quota.message);
+    const limits = quota.available ? windows.map(([label, value]) => `<div>${label}: <strong>${Math.round(100 - value.percent)}% restante</strong> · ${escapeHtml(formatPlanReset(value.resetsAt))}</div>`).join('') : escapeHtml(quota.message);
     const tokens = usage.tokensAvailable ? `${formatTokens(usage.totalTokens)} tokens` : 'tokens no disponibles';
     return `<article class="provider-usage-card"><h4>${escapeHtml(provider.name)} <small>${escapeHtml(provider.cli)}</small></h4><p>${limits}</p>${quota.scopeLabel ? `<p>${escapeHtml(quota.scopeLabel)}</p>` : ''}<p>Tu uso en Zer0Code: ${usage.responses} ejecuciones (incluye revisiones) · ${tokens}</p>${usage.note ? `<p>${escapeHtml(usage.note)}</p>` : ''}</article>`;
   }).join('');
@@ -3738,7 +3738,7 @@ function planRowHtml(label, win) {
     <div class="plan-row">
       <div class="plan-row-label">${escapeHtml(label)}<span class="plan-row-reset">${escapeHtml(formatPlanReset(win.resetsAt))}</span></div>
       ${planMeterHtml(win.percent)}
-      <span class="plan-row-value">${Math.round(win.percent)}% usado</span>
+      <span class="plan-row-value">${Math.round(100 - win.percent)}% restante</span>
     </div>`;
 }
 
@@ -3811,7 +3811,7 @@ function renderPlanMini() {
   const row = (label, win) => `
     <span class="plan-mini-row">
       <span>${label}</span>
-      <span class="plan-row-value">${Math.round(win.percent)}%</span>
+      <span class="plan-row-value">${Math.round(100 - win.percent)}% restante</span>
       ${planMeterHtml(win.percent)}
     </span>`;
   mini.innerHTML = (data.session ? row('Claude · sesión', data.session) : '') + (data.weekly ? row('Claude · semana', data.weekly) : '');
