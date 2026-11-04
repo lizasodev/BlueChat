@@ -1553,6 +1553,19 @@ kbd {
   color: var(--text);
 }
 
+.chip-btn .chip-lead {
+  width: 14px;
+  height: 14px;
+  color: var(--muted);
+}
+
+.composer-toolbar .model-selector-btn,
+.composer-toolbar .mode-trigger-btn {
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 4px 11px;
+}
+
 .chip-btn .chevron-icon {
   width: 14px;
   height: 14px;
@@ -1597,38 +1610,72 @@ kbd {
 /* Sugerencias de inicio */
 .starter-cards {
   display: none;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 22px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 28px;
 }
 
 .main-app-empty .starter-cards {
-  display: flex;
+  display: grid;
 }
 
 .starter-card {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 7px 13px;
-  background: transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 13px;
+  background: color-mix(in srgb, var(--surface) 55%, transparent);
   border: 1px solid var(--border);
-  border-radius: 10px;
-  color: var(--text-2);
-  font-size: 0.86rem;
-  transition: background-color 0.12s, border-color 0.12s;
+  border-radius: 14px;
+  color: var(--text);
+  text-align: left;
+  transition: background-color 0.15s, border-color 0.15s, transform 0.15s;
 }
 
-.starter-card svg {
+.starter-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent);
+}
+
+.starter-icon svg {
   width: 16px;
   height: 16px;
+}
+
+.starter-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.starter-text {
+  font-size: 0.86rem;
+  font-weight: 500;
+}
+
+.starter-desc {
+  font-size: 0.76rem;
   color: var(--muted);
+  line-height: 1.35;
 }
 
 .starter-card:hover {
   background: var(--surface);
   border-color: var(--border-strong);
+  transform: translateY(-1px);
+}
+
+.starter-card:focus-visible {
+  outline: 2px solid var(--accent-ring);
+  outline-offset: 2px;
 }
 
 /* --------------------------------------------------------------------------
@@ -2013,8 +2060,28 @@ kbd {
   font-variant-numeric: tabular-nums;
 }
 
-.provider-usage-chips { gap: 10px; }
-.provider-usage-chips .chip-btn { gap: 6px; }
+.provider-usage-chips { gap: 6px; justify-content: center; padding-top: 10px; }
+.provider-usage-chips .chip-btn {
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--surface) 45%, transparent);
+}
+.provider-usage-chips .chip-btn:hover { color: var(--text); }
+.chip-meter {
+  position: relative;
+  width: 34px;
+  height: 4px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--muted) 25%, transparent);
+}
+.chip-meter > span { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--accent); }
+.plan-chip.is-warn .chip-meter > span { background: #d69a2d; }
+.plan-chip.is-full .chip-meter > span { background: #d9534f; }
+.chip-pct { font-variant-numeric: tabular-nums; color: var(--text-2); }
 
 .chip-icon {
   width: 14px;
@@ -3233,8 +3300,48 @@ kbd {
   }
 
   .starter-cards {
-    margin-top: 16px;
+    margin-top: 18px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
   }
+
+  .starter-card {
+    flex-direction: row;
+    align-items: center;
+    gap: 9px;
+    padding: 10px;
+  }
+
+  .starter-desc {
+    display: none;
+  }
+
+  .composer-toolbar .model-selector-btn,
+  .composer-toolbar .mode-trigger-btn {
+    padding: 4px 8px;
+  }
+
+  .provider-usage-chips .chip-meter { display: none; }
+
+  .composer-toolbar .chevron-icon { display: none; }
+
+  .provider-usage-chips {
+    flex-wrap: nowrap;
+    gap: 5px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    justify-content: safe center;
+  }
+
+  .provider-usage-chips::-webkit-scrollbar { display: none; }
+
+  .provider-usage-chips .chip-btn {
+    flex-shrink: 0;
+    padding: 3px 8px;
+    font-size: 0.72rem;
+  }
+
+  .starter-text { font-size: 0.82rem; }
 }
 
 /* ==========================================================================
