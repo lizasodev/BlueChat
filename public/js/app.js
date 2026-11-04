@@ -2910,7 +2910,7 @@ const MP_PROVIDERS = [
   { id: 'gemini', label: 'Gemini', icon: 'gemini' },
   { id: 'other', label: 'Otros', icon: 'spark' }
 ];
-const MP_STAR = '<svg viewBox="0 0 24 24" class="mp2-star-ic"><path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-2.9-5.4 2.9 1.1-6-4.5-4.2 6.1-.8z" fill="currentColor"/></svg>';
+const MP_STAR = '<svg viewBox="0 0 24 24" class="mp2-star-ic"><path d="M12 3.6l2.5 5.2 5.7.8-4.1 4 1 5.7L12 16.6l-5.1 2.7 1-5.7-4.1-4 5.7-.8z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>';
 let mpOpen = null;
 
 function mpProviderOf(m) {
