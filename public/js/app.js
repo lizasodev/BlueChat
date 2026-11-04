@@ -676,30 +676,190 @@ async function loadSessions() {
   }
 }
 
-// Grupo por fecha de la última actividad (Hoy, Ayer, Últimos 7 días...)
-function sessionGroupLabel(ts) {
-  const date = new Date(ts || 0);
-  const today = new Date(); today.setHours(0, 0, 0, 0);
-  const days = Math.floor((today - new Date(date).setHours(0, 0, 0, 0)) / 86400000);
-  if (days <= 0) return 'Hoy';
-  if (days === 1) return 'Ayer';
-  if (days < 7) return 'Últimos 7 días';
-  if (days < 30) return 'Últimos 30 días';
-  return 'Anteriores';
+// --- Lista de chats (estilo ChatGPT): fijados arriba, «Recientes» plegable y archivados al final ---
+let recentsCollapsed = readPref('zer0code_recents_collapsed', '') === '1';
+let archivedOpen = false;
+let sessionMenuEl = null;
+
+function closeSessionMenu() {
+  sessionMenuEl?.remove();
+  sessionMenuEl = null;
+  document.querySelectorAll('.session-item.menu-open').forEach(el => el.classList.remove('menu-open'));
 }
 
-// Hora (hoy) o fecha corta de la última actividad
-function sessionTimeLabel(ts) {
-  if (!ts) return '';
-  const date = new Date(ts);
-  const sameDay = date.toDateString() === new Date().toDateString();
-  return sameDay
-    ? date.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })
-    : date.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }).replace('.', '');
+async function patchSession(id, patch) {
+  try {
+    const res = await authFetch(`/api/sessions/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(patch)
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.error || 'No se pudo guardar');
+    await loadSessions();
+    return true;
+  } catch (err) {
+    showToast(err.message);
+    return false;
+  }
+}
+
+// Título largo: al pasar el ratón se desliza hasta el final (como en ChatGPT)
+function setupTitleMarquee(item) {
+  const wrap = item.querySelector('.session-title-wrap');
+  const text = item.querySelector('.session-title-text');
+  item.addEventListener('mouseenter', () => {
+    const overflow = text.scrollWidth - wrap.clientWidth;
+    if (overflow > 4) {
+      text.style.setProperty('--marquee-x', `-${overflow + 6}px`);
+      text.style.setProperty('--marquee-t', `${Math.max(2, overflow / 28)}s`);
+      item.classList.add('marquee');
+    }
+  });
+  item.addEventListener('mouseleave', () => item.classList.remove('marquee'));
+}
+
+function startRename(item, sess) {
+  closeSessionMenu();
+  const wrap = item.querySelector('.session-title-wrap');
+  const input = document.createElement('input');
+  input.className = 'session-rename';
+  input.value = sess.title;
+  input.maxLength = 120;
+  wrap.replaceChildren(input);
+  item.classList.add('renaming');
+  input.focus();
+  input.select();
+  let done = false;
+  const finish = async (save) => {
+    if (done) return;
+    done = true;
+    const title = input.value.trim();
+    if (save && title && title !== sess.title) {
+      await patchSession(sess.id, { title });
+      if (sess.id === activeSessionId) topChatTitle.textContent = title;
+    } else {
+      renderSessionsList(lastSessionsList);
+    }
+  };
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); finish(true); }
+    else if (e.key === 'Escape') { e.preventDefault(); finish(false); }
+  });
+  input.addEventListener('blur', () => finish(true));
+  input.addEventListener('click', (e) => e.stopPropagation());
+}
+
+function sessionProjectFolders() {
+  const seen = new Set();
+  return [currentWorkspace, ...lastSessionsList.map(s => s.workspace)]
+    .filter(p => p && !seen.has(p.toLowerCase()) && seen.add(p.toLowerCase()))
+    .slice(0, 10);
+}
+
+function openSessionMenu(item, sess, anchor) {
+  const wasOpen = item.classList.contains('menu-open');
+  closeSessionMenu();
+  if (wasOpen) return;
+  item.classList.add('menu-open');
+  const menu = document.createElement('div');
+  menu.className = 'session-menu';
+  menu.setAttribute('role', 'menu');
+  const row = (icon, label, action, cls = '') => `<button type="button" class="session-menu-row ${cls}" role="menuitem" data-act="${action}"><svg><use href="#i-${icon}"/></svg><span>${label}</span></button>`;
+  const folders = sessionProjectFolders().filter(f => f !== sess.workspace);
+  menu.innerHTML = [
+    row('pencil', 'Renombrar', 'rename'),
+    sess.archived ? '' : row('pin', sess.pinned ? 'Desfijar' : 'Fijar', 'pin'),
+    '<div class="session-menu-sep"></div>',
+    row('share', 'Compartir', 'share'),
+    '<div class="session-menu-sep"></div>',
+    row('archive', sess.archived ? 'Desarchivar' : 'Archivar', 'archive'),
+    row('trash', 'Eliminar', 'delete', 'danger'),
+    '<div class="session-menu-sep"></div>',
+    `<div class="session-menu-sub"><button type="button" class="session-menu-row" data-act="move" aria-haspopup="menu"><svg><use href="#i-folder"/></svg><span>Mover a un proyecto</span><svg class="session-menu-chev"><use href="#i-chevron-right"/></svg></button>
+      <div class="session-menu session-menu-flyout" role="menu">${folders.length
+        ? folders.map(f => `<button type="button" class="session-menu-row" data-folder="${escapeHtml(f)}" title="${escapeHtml(f)}"><svg><use href="#i-folder"/></svg><span>${escapeHtml(shortPathName(f))}</span></button>`).join('')
+        : '<div class="session-menu-empty">No hay otros proyectos</div>'}
+        <button type="button" class="session-menu-row" data-act="browse"><svg><use href="#i-plus"/></svg><span>Otra carpeta…</span></button>
+      </div></div>`
+  ].join('');
+  document.body.appendChild(menu);
+  sessionMenuEl = menu;
+
+  // A la derecha de la fila (sin tapar sus botones); si no cabe, alineado con el «⋯»
+  const a = anchor.getBoundingClientRect();
+  const rowRect = item.getBoundingClientRect();
+  const r = menu.getBoundingClientRect();
+  let left = rowRect.right + 8;
+  if (left + r.width > innerWidth - 8) left = Math.max(8, a.right - r.width);
+  let top = a.top;
+  if (top + r.height > innerHeight - 8) top = Math.max(8, innerHeight - r.height - 8);
+  menu.style.left = `${left}px`;
+  menu.style.top = `${top}px`;
+  if (left + r.width * 2 > innerWidth - 8) menu.classList.add('flyout-left');
+
+  menu.addEventListener('click', async (e) => {
+    e.stopPropagation();
+    const btn = e.target.closest('[data-act],[data-folder]');
+    if (!btn) return;
+    if (btn.dataset.act === 'move') { btn.parentElement.classList.toggle('open'); return; }
+    closeSessionMenu();
+    if (btn.dataset.folder) { if (await patchSession(sess.id, { workspace: btn.dataset.folder })) showToast(`Movida a ${shortPathName(btn.dataset.folder)}`); return; }
+    switch (btn.dataset.act) {
+      case 'rename': startRename(item, sess); break;
+      case 'pin': patchSession(sess.id, { pinned: !sess.pinned }); break;
+      case 'archive':
+        if (await patchSession(sess.id, { archived: !sess.archived })) {
+          showToast(sess.archived ? 'Conversación desarchivada' : 'Conversación archivada');
+          if (!sess.archived && sess.id === activeSessionId) newChat();
+        }
+        break;
+      case 'delete':
+        if (confirm(`¿Eliminar la conversación "${sess.title}"?`)) await deleteSession(sess.id);
+        break;
+      case 'share': {
+        const url = `${location.origin}/?session=${encodeURIComponent(sess.id)}`;
+        try { await navigator.clipboard.writeText(url); showToast('Enlace copiado: solo se abre con tu cuenta'); }
+        catch { prompt('Copia el enlace de la conversación:', url); }
+        break;
+      }
+      case 'browse': {
+        const dir = prompt('Ruta de la carpeta del proyecto:', sess.workspace || currentWorkspace || '');
+        if (dir && dir.trim()) patchSession(sess.id, { workspace: dir.trim() });
+        break;
+      }
+    }
+  });
+}
+
+function buildSessionItem(sess) {
+  const item = document.createElement('div');
+  item.className = 'session-item' + (sess.id === activeSessionId ? ' active' : '') + (sess.pinned ? ' pinned' : '');
+  item.innerHTML = `
+    <span class="session-title-wrap"><span class="session-title-text" title="${escapeHtml(sess.title)}">${escapeHtml(sess.title)}</span></span>
+    <span class="session-actions">
+      <button type="button" class="session-act session-more" title="Más opciones" aria-label="Más opciones" aria-haspopup="menu"><svg><use href="#i-dots"/></svg></button>
+      ${sess.archived ? '' : `<button type="button" class="session-act session-pin${sess.pinned ? ' on' : ''}" title="${sess.pinned ? 'Desfijar' : 'Fijar'}" aria-label="${sess.pinned ? 'Desfijar' : 'Fijar'}"><svg><use href="#i-pin"/></svg></button>`}
+    </span>`;
+  item.addEventListener('click', (e) => {
+    if (e.target.closest('.session-actions') || item.classList.contains('renaming')) return;
+    openSession(sess.id);
+  });
+  item.querySelector('.session-more').addEventListener('click', (e) => {
+    e.stopPropagation();
+    openSessionMenu(item, sess, e.currentTarget);
+  });
+  item.querySelector('.session-pin')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    patchSession(sess.id, { pinned: !sess.pinned });
+  });
+  setupTitleMarquee(item);
+  return item;
 }
 
 function renderSessionsList(sessions) {
   lastSessionsList = sessions;
+  closeSessionMenu();
   sessionsList.innerHTML = '';
   if (sessions.length === 0) {
     sessionsList.innerHTML = '<div class="sessions-loading">Sin conversaciones previas</div>';
@@ -707,49 +867,45 @@ function renderSessionsList(sessions) {
   }
 
   const query = sessionFilter.trim().toLowerCase();
-  const visible = query ? sessions.filter(s => (s.title || '').toLowerCase().includes(query)) : sessions;
-  if (visible.length === 0) {
+  const matches = query ? sessions.filter(s => (s.title || '').toLowerCase().includes(query)) : sessions;
+  if (matches.length === 0) {
     sessionsList.innerHTML = '<div class="sessions-loading">Ninguna conversación coincide</div>';
     return;
   }
+  const live = matches.filter(s => !s.archived);
+  const ordered = [...live.filter(s => s.pinned), ...live.filter(s => !s.pinned)];
+  const archived = matches.filter(s => s.archived);
 
-  let currentGroup = null;
-  visible.forEach(sess => {
-    const group = sessionGroupLabel(sess.updatedAt || sess.createdAt);
-    if (group !== currentGroup) {
-      currentGroup = group;
-      const heading = document.createElement('div');
-      heading.className = 'sidebar-section-title';
-      heading.textContent = group;
-      sessionsList.appendChild(heading);
-    }
-    const item = document.createElement('div');
-    item.className = 'session-item' + (sess.id === activeSessionId ? ' active' : '');
-    item.innerHTML = `
-      <span class="session-title-text" title="${escapeHtml(sess.title)}">${escapeHtml(sess.title)}</span>
-      <span class="session-time">${escapeHtml(sessionTimeLabel(sess.updatedAt || sess.createdAt))}</span>
-      <button class="session-del-btn" title="Eliminar chat" aria-label="Eliminar chat" data-id="${sess.id}">
-        <svg><use href="#i-trash"/></svg>
-      </button>
-    `;
-
-    item.addEventListener('click', (e) => {
-      if (e.target.closest('.session-del-btn')) return;
-      openSession(sess.id);
-    });
-
-    const delBtn = item.querySelector('.session-del-btn');
-    delBtn.addEventListener('click', async (e) => {
-      e.stopPropagation();
-      if (confirm(`¿Eliminar la conversación "${sess.title}"?`)) {
-        await deleteSession(sess.id);
-      }
-    });
-
-    sessionsList.appendChild(item);
+  const header = document.createElement('button');
+  header.type = 'button';
+  header.className = `sidebar-section-toggle${recentsCollapsed && !query ? ' collapsed' : ''}`;
+  header.setAttribute('aria-expanded', String(!recentsCollapsed || !!query));
+  header.innerHTML = '<span>Recientes</span><svg><use href="#i-chevron-down"/></svg>';
+  header.addEventListener('click', () => {
+    recentsCollapsed = !recentsCollapsed;
+    writePref('zer0code_recents_collapsed', recentsCollapsed ? '1' : '');
+    renderSessionsList(lastSessionsList);
   });
+  sessionsList.appendChild(header);
+
+  if (!recentsCollapsed || query) {
+    ordered.forEach(sess => sessionsList.appendChild(buildSessionItem(sess)));
+  }
+
+  if (archived.length) {
+    const arch = document.createElement('button');
+    arch.type = 'button';
+    arch.className = `sidebar-section-toggle archived-toggle${archivedOpen || query ? '' : ' collapsed'}`;
+    arch.innerHTML = `<span>Archivados · ${archived.length}</span><svg><use href="#i-chevron-down"/></svg>`;
+    arch.addEventListener('click', () => { archivedOpen = !archivedOpen; renderSessionsList(lastSessionsList); });
+    sessionsList.appendChild(arch);
+    if (archivedOpen || query) archived.forEach(sess => sessionsList.appendChild(buildSessionItem(sess)));
+  }
   if (shellReady) updateTopTitle();
 }
+
+document.addEventListener('click', (e) => { if (sessionMenuEl && !e.target.closest('.session-menu')) closeSessionMenu(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSessionMenu(); });
 
 async function openSession(id) {
   if (incognitoMode) setIncognito(false);
@@ -2855,13 +3011,7 @@ function setupDropdowns() {
   if (btnModelTrigger) {
     btnModelTrigger.addEventListener('click', (e) => {
       e.stopPropagation();
-      const willOpen = !dropdownModel.classList.contains('open');
-      closeAllDropdowns();
-      if (willOpen) {
-        dropdownModel.classList.add('open');
-        btnModelTrigger.setAttribute('aria-expanded', 'true');
-        placeDropdownMenu(dropdownModel);
-      }
+      openModelPicker();
     });
   }
 
@@ -2902,6 +3052,214 @@ function setupDropdowns() {
     }
   });
 }
+
+// ==========================================================================
+// Selector de modelos (estilo T3 Code): proveedores a la izquierda, buscador y
+// lista en el centro, razonamiento a la derecha. Favoritos con estrella y Ctrl 1…9.
+// En móvil se abre como hoja inferior.
+// ==========================================================================
+const MP_FAV_KEY = 'zer0code_fav_models';
+const MP_TAB_KEY = 'zer0code_model_tab';
+const MP_PROVIDERS = [
+  { id: 'codex', label: 'ChatGPT', icon: 'openai' },
+  { id: 'claude', label: 'Claude', icon: 'claude' },
+  { id: 'gemini', label: 'Gemini', icon: 'gemini' },
+  { id: 'other', label: 'Otros', icon: 'spark' }
+];
+const MP_STAR = '<svg viewBox="0 0 24 24" class="mp2-star-ic"><path d="M12 3.6l2.5 5.2 5.7.8-4.1 4 1 5.7L12 16.6l-5.1 2.7 1-5.7-4.1-4 5.7-.8z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>';
+let mpOpen = null;
+
+function mpProviderOf(m) {
+  const p = m.provider || 'claude';
+  return MP_PROVIDERS.some(x => x.id === p) ? p : 'other';
+}
+function mpConnected(provider) {
+  if (provider === 'claude' || provider === 'other') return true;
+  return !!providersStatus?.[provider]?.loggedIn;
+}
+function mpFavorites() {
+  const list = readJsonPref(MP_FAV_KEY);
+  return Array.isArray(list) ? list.filter(id => availableModelsList.some(m => m.id === id)) : [];
+}
+function mpToggleFavorite(id) {
+  const list = mpFavorites();
+  const i = list.indexOf(id);
+  if (i >= 0) list.splice(i, 1); else list.push(id);
+  writePref(MP_FAV_KEY, JSON.stringify(list.slice(0, 20)));
+}
+function mpIcon(id) {
+  return `<svg class="mp2-pic"><use href="#i-${id}"/></svg>`;
+}
+function mpChoose(m) {
+  const provider = mpProviderOf(m);
+  if (!mpConnected(provider)) {
+    showToast(`Conecta ${MP_PROVIDERS.find(p => p.id === provider)?.label || provider} para usar ${shortModelName(m.name)}`);
+    return false;
+  }
+  setModel(m.id, m.name, m.tag);
+  return true;
+}
+
+function closeModelPicker() {
+  if (!mpOpen) return;
+  mpOpen.remove();
+  mpOpen = null;
+  btnModelTrigger?.setAttribute('aria-expanded', 'false');
+}
+
+function openModelPicker() {
+  closeAllDropdowns();
+  if (mpOpen) { closeModelPicker(); return; }
+  const providers = MP_PROVIDERS.filter(p => availableModelsList.some(m => mpProviderOf(m) === p.id));
+  const favs = mpFavorites();
+  let tab = readPref(MP_TAB_KEY, '') || (favs.length ? 'fav' : mpProviderOf(getModelInfo(selectedModel) || {}));
+  if (tab !== 'fav' && !providers.some(p => p.id === tab)) tab = 'fav';
+  let active = -1;
+
+  const root = document.createElement('div');
+  root.className = 'mp2-layer';
+  root.innerHTML = `
+    <div class="mp2" role="dialog" aria-label="Elegir modelo">
+      <nav class="mp2-rail" aria-label="Proveedores"></nav>
+      <div class="mp2-main">
+        <label class="mp2-search"><svg><use href="#i-search"/></svg><input type="text" placeholder="Buscar modelos…" aria-label="Buscar modelos"></label>
+        <div class="mp2-engine" hidden></div>
+        <div class="mp2-list" role="listbox"></div>
+      </div>
+      <aside class="mp2-effort"></aside>
+      <footer class="mp2-foot">
+        <button type="button" class="mp2-link" data-act="add"><svg><use href="#i-plus"/></svg>Añadir modelo</button>
+        <button type="button" class="mp2-link" data-act="sync"><svg><use href="#i-refresh"/></svg>Sincronizar</button>
+      </footer>
+    </div>`;
+  const panel = root.querySelector('.mp2');
+  const rail = root.querySelector('.mp2-rail');
+  const search = root.querySelector('input');
+  const list = root.querySelector('.mp2-list');
+  const engine = root.querySelector('.mp2-engine');
+  const effort = root.querySelector('.mp2-effort');
+
+  const visible = () => {
+    const q = search.value.trim().toLowerCase();
+    if (q) return availableModelsList.filter(m => `${m.name} ${m.id} ${mpProviderOf(m)}`.toLowerCase().includes(q));
+    if (tab === 'fav') return mpFavorites().map(id => availableModelsList.find(m => m.id === id)).filter(Boolean);
+    return availableModelsList.filter(m => mpProviderOf(m) === tab && !(m.legacy && m.id !== selectedModel));
+  };
+
+  const drawRail = () => {
+    const searching = !!search.value.trim();
+    rail.innerHTML = [`<button type="button" class="mp2-tab${tab === 'fav' && !searching ? ' on' : ''}" data-tab="fav" title="Favoritos">${MP_STAR}</button>`,
+      ...providers.map(p => `<button type="button" class="mp2-tab${tab === p.id && !searching ? ' on' : ''}${mpConnected(p.id) ? '' : ' off'}" data-tab="${p.id}" title="${escapeHtml(p.label)}${mpConnected(p.id) ? '' : ' · sin conectar'}">${mpIcon(p.icon)}</button>`)].join('');
+  };
+
+  const drawEngine = () => {
+    const status = providersStatus?.gemini;
+    const show = tab === 'gemini' && !search.value.trim() && Array.isArray(status?.backends) && status.backends.length > 1;
+    engine.hidden = !show;
+    if (!show) return;
+    engine.innerHTML = `<span>Motor</span>${status.backends.map(b => `<button type="button" class="mp2-seg${status.backend === b ? ' on' : ''}" data-backend="${b}">${escapeHtml(GEMINI_BACKEND_LABELS[b] || b)}</button>`).join('')}`;
+  };
+
+  const drawList = () => {
+    const models = visible();
+    const fav = mpFavorites();
+    if (!models.length) {
+      list.innerHTML = `<div class="mp2-empty">${search.value.trim() ? 'Ningún modelo coincide' : tab === 'fav' ? 'Marca modelos con la estrella para tenerlos aquí (y elegirlos con Ctrl+1…9)' : 'No hay modelos'}</div>`;
+      return;
+    }
+    if (active >= models.length) active = models.length - 1;
+    list.innerHTML = models.map((m, i) => {
+      const provider = mpProviderOf(m);
+      const prov = MP_PROVIDERS.find(p => p.id === provider);
+      const fi = fav.indexOf(m.id);
+      const on = mpConnected(provider);
+      const sel = m.id === selectedModel;
+      const sub = m.tag && provider === 'other' ? `<span class="mp2-tag">${escapeHtml(m.tag)}</span>` : '';
+      return `<div class="mp2-row${sel ? ' selected' : ''}${i === active ? ' active' : ''}${on ? '' : ' off'}" role="option" aria-selected="${sel}" data-id="${escapeHtml(m.id)}">
+        ${mpIcon(prov.icon)}
+        <span class="mp2-name">${escapeHtml(shortModelName(m.name))}</span>${sub}
+        ${on ? '' : '<span class="mp2-warn">sin conectar</span>'}
+        ${sel ? '<svg class="mp2-check"><use href="#i-check"/></svg>' : ''}
+        <span class="mp2-grow"></span>
+        ${fi >= 0 && fi < 9 ? `<kbd class="mp2-kbd">Ctrl+${fi + 1}</kbd>` : ''}
+        <button type="button" class="mp2-fav${fi >= 0 ? ' on' : ''}" data-fav="${escapeHtml(m.id)}" title="${fi >= 0 ? 'Quitar de favoritos' : 'Añadir a favoritos'}">${MP_STAR}</button>
+      </div>`;
+    }).join('');
+  };
+
+  const drawEffort = () => {
+    const levels = effortLevelsFor(selectedModel);
+    const info = getModelInfo(selectedModel) || {};
+    if (!levels.length) {
+      effort.innerHTML = `<div class="mp2-eff-head"><span>Razonamiento</span><span class="mp2-eff-model">${escapeHtml(shortModelName(info.name || selectedModel))}</span></div><div class="mp2-empty">Este modelo no admite niveles de razonamiento</div>`;
+      return;
+    }
+    const current = effectiveEffort() || 'auto';
+    effort.innerHTML = `<div class="mp2-eff-head"><span>Razonamiento</span><span class="mp2-eff-model">${escapeHtml(shortModelName(info.name || selectedModel))}</span></div>` +
+      EFFORT_OPTIONS.filter(o => o.value === 'auto' || levels.includes(o.value)).map(o =>
+        `<button type="button" class="mp2-eff${o.value === current ? ' on' : ''}" data-effort="${o.value}" title="${escapeHtml(o.desc)}"><span>${o.label}</span>${o.value === current ? '<svg class="mp2-check"><use href="#i-check"/></svg>' : ''}</button>`).join('');
+  };
+
+  const draw = () => { drawRail(); drawEngine(); drawList(); drawEffort(); place(); };
+
+  const place = () => {
+    if (mobileQuery.matches) { panel.style.left = panel.style.top = ''; return; }
+    const a = btnModelTrigger.getBoundingClientRect();
+    const r = panel.getBoundingClientRect();
+    const left = Math.max(8, Math.min(a.right - r.width, innerWidth - r.width - 8));
+    let top = a.top - r.height - 8;
+    if (top < 8) top = Math.min(a.bottom + 8, innerHeight - r.height - 8);
+    panel.style.left = `${left}px`;
+    panel.style.top = `${Math.max(8, top)}px`;
+  };
+
+  root.addEventListener('click', async (e) => {
+    if (e.target === root) { closeModelPicker(); return; }
+    e.stopPropagation();
+    const t = e.target.closest('[data-tab],[data-fav],[data-effort],[data-backend],[data-act],.mp2-row');
+    if (!t) return;
+    if (t.dataset.tab) { tab = t.dataset.tab; writePref(MP_TAB_KEY, tab); search.value = ''; active = -1; draw(); if (!mobileQuery.matches) search.focus(); }
+    else if (t.dataset.fav) { mpToggleFavorite(t.dataset.fav); drawList(); }
+    else if (t.dataset.effort) { selectedEffort = t.dataset.effort; writePref('zer0code_effort', selectedEffort); renderEffortOptions(); updateModelTrigger(); drawEffort(); }
+    else if (t.dataset.backend) { if (providersStatus.gemini?.backend !== t.dataset.backend) { await setGeminiBackend(t.dataset.backend); draw(); } }
+    else if (t.dataset.act === 'add') { closeModelPicker(); openCustomModelModal(); }
+    else if (t.dataset.act === 'sync') { closeModelPicker(); handleSyncModels(); }
+    else if (t.classList.contains('mp2-row')) {
+      const m = availableModelsList.find(x => x.id === t.dataset.id);
+      // Se queda abierto para poder ajustar el razonamiento; se cierra fuera o con Esc
+      if (m && mpChoose(m)) { drawList(); drawEffort(); }
+    }
+  });
+  search.addEventListener('input', () => { active = search.value.trim() ? 0 : -1; drawRail(); drawEngine(); drawList(); });
+  search.addEventListener('keydown', (e) => {
+    const rows = visible();
+    if (e.key === 'ArrowDown') { e.preventDefault(); active = Math.min(rows.length - 1, active + 1); drawList(); list.querySelector('.mp2-row.active')?.scrollIntoView({ block: 'nearest' }); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); active = Math.max(0, active - 1); drawList(); list.querySelector('.mp2-row.active')?.scrollIntoView({ block: 'nearest' }); }
+    else if (e.key === 'Enter') { e.preventDefault(); const m = rows[active >= 0 ? active : 0]; if (m && mpChoose(m)) closeModelPicker(); }
+    else if (e.key === 'Escape') { e.preventDefault(); closeModelPicker(); }
+  });
+
+  document.body.appendChild(root);
+  mpOpen = root;
+  btnModelTrigger?.setAttribute('aria-expanded', 'true');
+  draw();
+  if (!mobileQuery.matches) search.focus();
+  list.querySelector('.mp2-row.selected')?.scrollIntoView({ block: 'nearest' });
+}
+
+// Ctrl 1…9 en cualquier parte: el favorito de esa posición
+document.addEventListener('keydown', (e) => {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || !/^[1-9]$/.test(e.key)) return;
+  const id = mpFavorites()[Number(e.key) - 1];
+  const m = id && availableModelsList.find(x => x.id === id);
+  if (!m) return;
+  e.preventDefault();
+  if (mpChoose(m)) {
+    if (mpOpen) closeModelPicker();
+    showToast(`Modelo: ${shortModelName(m.name)}`);
+  }
+});
+addEventListener('resize', () => { if (mpOpen) closeModelPicker(); });
 
 // ==========================================================================
 // 10. Interfaz: inicio/conversación, incógnito, personalización y menús
@@ -3073,12 +3431,12 @@ function renderProviderUsage() {
     const win = provider.quota.available ? tightestWindow(provider.quota) : null;
     if (win) {
       button.className = `chip-btn plan-chip ${win.percent >= PLAN_CRITICAL_PERCENT ? 'is-full' : win.percent >= PLAN_WARN_PERCENT ? 'is-warn' : ''}`;
-      button.innerHTML = `${icon}${escapeHtml(provider.name)}<span class="chip-meter"><span style="width:${Math.round(100 - win.percent)}%"></span></span><span class="chip-pct">${Math.round(100 - win.percent)}%</span>`;
+      button.innerHTML = `${icon}${escapeHtml(provider.name)} <span class="chip-pct">${Math.round(100 - win.percent)}%</span>`;
       button.title = `${win.key === 'session' ? 'Sesión' : 'Semana'}: ${Math.round(100 - win.percent)}% restante · ${formatPlanReset(win.resetsAt)}`;
     } else {
-      const usage = provider.localUsage;
-      const detail = provider.connection.loggedIn ? usage.tracked ? `${usage.responses} resp.` : 'sin datos' : 'sin conectar';
-      button.innerHTML = `${icon}${escapeHtml(provider.name)} · ${escapeHtml(detail)}`;
+      // Sin fuente de cuota (Gemini) no hay porcentaje: un guion; el motivo va en el title (quota.message)
+      const connected = provider.connection.loggedIn;
+      button.innerHTML = `${icon}${escapeHtml(provider.name)} <span class="chip-pct">${connected ? '—' : 'sin conectar'}</span>`;
     }
     if (!win) button.title = provider.quota.message || "";
     chips?.append(button);
@@ -3655,7 +4013,7 @@ function renderPlanChip() {
     return;
   }
   chip.className = `chip-btn plan-chip ${win.percent >= PLAN_CRITICAL_PERCENT ? 'is-full' : win.percent >= PLAN_WARN_PERCENT ? 'is-warn' : ''}`;
-  chip.innerHTML = `<svg class="chip-icon"><use href="#i-claude"/></svg>Claude<span class="chip-meter"><span style="width:${Math.round(100 - win.percent)}%"></span></span><span class="chip-pct">${Math.round(100 - win.percent)}%</span>`;
+  chip.innerHTML = `<svg class="chip-icon"><use href="#i-claude"/></svg>Claude <span class="chip-pct">${Math.round(100 - win.percent)}%</span>`;
   chip.title = `${win.key === 'session' ? 'Sesión' : 'Semana'}: ${Math.round(100 - win.percent)}% restante · ${formatPlanReset(win.resetsAt)}`;
   chip.hidden = false;
 }

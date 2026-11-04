@@ -167,7 +167,10 @@ export function executeGeminiTask({
         stderr: accumulatedStderr,
         message: code === 41 || /Manual authorization is required/.test(accumulatedStderr)
           ? 'Gemini no está conectado en el servidor: inicia sesión con tu cuenta de Google ejecutando `gemini` en una terminal.'
-          : failure || String(accumulatedStderr).replace(/\x1b\[[0-9;]*m/g, '').trim().split('\n').slice(-6).join('\n') || `Gemini finalizó con código ${code}`
+          // Google ya no atiende a Gemini CLI con cuentas personales: hay que usar Antigravity
+          : /IneligibleTierError|no longer supported for Gemini Code Assist/.test(`${failure || ''}\n${accumulatedStderr}`)
+            ? 'Google ya no admite Gemini CLI con cuentas personales. Cambia el motor de Gemini a Antigravity (selector de modelos → pestaña Gemini → Motor) o instálalo desde Ajustes.'
+            : failure || String(accumulatedStderr).replace(/\x1b\[[0-9;]*m/g, '').trim().split('\n').slice(-6).join('\n') || `Gemini finalizó con código ${code}`
       });
     }
   });

@@ -1,5 +1,5 @@
 import { h, clear, icon, providerMark, showPopover, closePopover, toast } from '../dom.js';
-import { state, currentModelId, setPref, effortLevelsFor, modelInfo, providerReady, toolFor } from '../store.js';
+import { state, currentModelId, setPref, effortLevelsFor, modelInfo, providerReady, toolFor, setGeminiBackend } from '../store.js';
 
 // Selector de modelo como el de T3 Code: una barra a la izquierda con favoritos y proveedores, buscador,
 // y cada modelo con su proveedor debajo. Los favoritos se eligen con la estrella y se abren con Ctrl 1…9.
@@ -9,6 +9,7 @@ const PROVIDERS = [
   { id: 'claude', label: 'Claude' },
   { id: 'gemini', label: 'Gemini' }
 ];
+const GEMINI_BACKEND_LABEL = { antigravity: 'Antigravity', gemini: 'Gemini CLI' };
 const EFFORT_LABEL = { auto: 'Auto', low: 'Bajo', medium: 'Medio', high: 'Alto', xhigh: 'Muy alto', max: 'Máximo' };
 const FAV_KEY = 'z0d_favModels';
 const TAB_KEY = 'z0d_modelTab';
@@ -84,6 +85,7 @@ export function openModelPicker(anchor) {
   const search = h('input', { class: 'mp-search-input', type: 'text', placeholder: 'Buscar modelos…', 'aria-label': 'Buscar modelos' });
   const list = h('div', { class: 'mp-list', role: 'listbox' });
   const foot = h('div', { class: 'mp-foot' });
+  const engine = h('div', { class: 'mp-foot mp-engine' });
 
   const visible = () => {
     const q = search.value.trim().toLowerCase();
@@ -157,9 +159,28 @@ export function openModelPicker(anchor) {
         onclick: () => { setPref('effort', l); drawFoot(); } }, EFFORT_LABEL[l] || l))));
   };
 
-  function draw() { drawRail(); drawList(); drawFoot(); pop?.place(); }
+  // Pestaña Gemini: elegir el motor (Antigravity o Gemini CLI) si el servidor tiene los dos
+  const drawEngine = () => {
+    clear(engine);
+    const status = state.providers.gemini;
+    const show = tab === 'gemini' && !search.value.trim() && Array.isArray(status?.backends) && status.backends.length > 1;
+    engine.hidden = !show;
+    if (!show) return;
+    engine.append(h('span', { class: 'mp-foot-label' }, 'Motor'),
+      h('div', { class: 'mp-effort' }, status.backends.map(b => h('button', { class: b === status.backend ? 'on' : '', type: 'button',
+        onclick: async () => {
+          if (b === status.backend) return;
+          try {
+            await setGeminiBackend(b);
+            toast(`Gemini ahora usa ${GEMINI_BACKEND_LABEL[b] || b}`);
+            draw();
+          } catch (err) { toast(`Gemini: ${err.message}`, 'error'); }
+        } }, GEMINI_BACKEND_LABEL[b] || b))));
+  };
 
-  search.addEventListener('input', () => { active = search.value.trim() ? 0 : -1; drawRail(); drawList(); });
+  function draw() { drawRail(); drawEngine(); drawList(); drawFoot(); pop?.place(); }
+
+  search.addEventListener('input', () => { active = search.value.trim() ? 0 : -1; drawRail(); drawEngine(); drawList(); });
   search.addEventListener('keydown', (e) => {
     const rows = visible().models;
     if (e.key === 'ArrowDown') { e.preventDefault(); active = Math.min(rows.length - 1, active + 1); markActive(); }
@@ -172,7 +193,7 @@ export function openModelPicker(anchor) {
   });
 
   const panel = h('div', { class: 'mp' }, rail,
-    h('div', { class: 'mp-main' }, h('label', { class: 'mp-search' }, icon('search'), search), list, foot));
+    h('div', { class: 'mp-main' }, h('label', { class: 'mp-search' }, icon('search'), search), engine, list, foot));
   draw();
   pop = showPopover(anchor, panel, { side: 'top', className: 'mp-pop' });
   search.focus();

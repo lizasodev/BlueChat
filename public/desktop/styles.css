@@ -589,6 +589,7 @@ a.btn-sm { text-decoration: none; }
 .mp-check { font-size: 15px; color: var(--muted-foreground); } .mp-check-gap { width: 15px; flex-shrink: 0; }
 .mp-empty { padding: 22px 14px; text-align: center; font-size: 13px; color: var(--muted-foreground); line-height: 1.5; }
 .mp-foot { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-top: 1px solid var(--border); }
+.mp-engine { border-top: none; border-bottom: 1px solid var(--border); }
 .mp-foot-label { font-size: 12px; color: var(--muted-foreground); }
 .mp-effort { display: flex; flex-wrap: wrap; gap: 2px; padding: 2px; border-radius: 8px; background: var(--accent); }
 .mp-effort button { height: 24px; padding: 0 8px; border-radius: 6px; font-size: 12px; color: var(--muted-foreground); }

@@ -227,13 +227,31 @@ export async function openSettings() {
         : (desktop?.linkAccount ? h('button', { class: 'btn-sm', type: 'button', onclick: () => desktop.linkAccount(provider) }, 'Vincular…')
           : h('span', { class: 'hint' }, provider === 'codex' ? 'codex login' : provider === 'gemini' ? 'gemini login' : 'claude auth login')));
   };
+  // Antigravity (motor de Gemini): se instala con su instalador oficial desde aquí
+  const agyRow = () => {
+    const tool = state.tools?.find(t => t.id === 'agy');
+    if (!tool) return null;
+    const busy = tool.installing;
+    const status = busy ? `Instalando… ${tool.progress || 0}%` : tool.error ? `Error: ${tool.error}`
+      : tool.installed ? (state.providers.gemini?.backend === 'antigravity' ? 'Instalado · motor de Gemini' : 'Instalado · elige el motor en el selector de modelos (pestaña Gemini)')
+        : 'Motor de Gemini de Google · instalador oficial';
+    return h('div', { class: 'acct tool-row' }, providerMark('gemini'),
+      h('div', { class: 'grow' }, 'Antigravity', h('small', null, status),
+        busy ? h('span', { class: 'tool-bar' }, h('i', { style: { width: `${tool.progress || 0}%` } })) : null),
+      tool.installed && !busy ? h('span', { class: 'badge ok' }, 'Instalado')
+        : state.canManageTools
+          ? h('button', { class: 'btn-sm btn-primary', type: 'button', disabled: busy, onclick: () => installTool('agy').catch(err => toast(err.message, 'error')) },
+            busy ? icon('loader', 'spin') : icon('arrow-up'), busy ? 'Instalando' : tool.error ? 'Reintentar' : 'Instalar')
+          : h('span', { class: 'hint' }, 'Pide al administrador que lo instale'));
+  };
   const accounts = h('div', { class: 'field' });
   const drawAccounts = () => {
     clear(accounts);
     accounts.append(h('span', { class: 'label' }, 'Cuentas del servidor'),
       acct('claude', 'Claude', !!state.authInfo?.loggedIn, state.authInfo?.email),
       acct('codex', 'ChatGPT (Codex)', !!state.providers.codex?.loggedIn),
-      acct('gemini', 'Gemini', !!state.providers.gemini?.loggedIn));
+      acct('gemini', 'Gemini', !!state.providers.gemini?.loggedIn),
+      agyRow());
   };
   drawAccounts();
   const offTools = on('tools', drawAccounts);

@@ -265,6 +265,11 @@ const STATUS_TTL_MS = 30 * 1000;
 let statusCache = null;
 let statusAt = 0;
 
+/** Olvidar el estado en caché (p. ej. tras instalar Antigravity o Gemini CLI) */
+export function invalidateProvidersStatus() {
+  statusCache = null;
+}
+
 export function getProvidersStatus() {
   if (statusCache && Date.now() - statusAt < STATUS_TTL_MS) return statusCache;
   let codex = false;

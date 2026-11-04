@@ -188,10 +188,10 @@ export async function loadTools() {
   emit('composer');
 }
 
-/** La herramienta que necesita un proveedor (Gemini con el motor de Antigravity no necesita Gemini CLI) */
+/** La herramienta que necesita un proveedor (Gemini con el motor de Antigravity necesita `agy`, no Gemini CLI) */
 export function toolFor(provider) {
-  if (provider === 'gemini' && state.providers.gemini?.backend === 'agy') return null;
-  return state.tools?.find(t => t.id === provider) || null;
+  const id = provider === 'gemini' && state.providers.gemini?.backend === 'antigravity' ? 'agy' : provider;
+  return state.tools?.find(t => t.id === id) || null;
 }
 
 /** ¿Se puede usar este proveedor? (herramienta instalada y, si no es Claude, cuenta vinculada) */
@@ -199,6 +199,17 @@ export function providerReady(provider) {
   const tool = toolFor(provider);
   if (tool && !tool.installed) return false;
   return provider === 'claude' || !!state.providers[provider]?.loggedIn;
+}
+
+/** Con qué CLI se usa Gemini: 'antigravity' o 'gemini' (solo si el servidor tiene los dos) */
+export async function setGeminiBackend(backend) {
+  const data = await api('/api/providers/gemini-backend', { method: 'POST', body: { backend } });
+  if (!data.success) throw new Error(data.error || 'No se pudo cambiar');
+  state.providers = data.providers || state.providers;
+  if (Array.isArray(data.models)) state.models = data.models;
+  if (data.defaultModel) state.defaultModel = data.defaultModel;
+  emit('status');
+  emit('composer');
 }
 
 export async function installTool(id) {
