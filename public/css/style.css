@@ -179,7 +179,7 @@ svg {
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: var(--accent) transparent;
+  scrollbar-color: color-mix(in srgb, var(--muted) 45%, transparent) transparent;
 }
 
 *::-webkit-scrollbar {
@@ -192,12 +192,12 @@ svg {
 }
 
 *::-webkit-scrollbar-thumb {
-  background: var(--accent);
+  background: color-mix(in srgb, var(--muted) 45%, transparent);
   border-radius: 6px;
 }
 
 *::-webkit-scrollbar-thumb:hover {
-  background: var(--accent-strong);
+  background: var(--muted);
 }
 
 kbd {
@@ -557,49 +557,86 @@ kbd {
 .sidebar-history {
   flex: 1;
   overflow-y: auto;
-  padding: 26px 10px 8px;
+  padding: 14px 8px 12px;
+  scrollbar-gutter: stable;
+  mask-image: linear-gradient(to bottom, transparent 0, #000 12px, #000 calc(100% - 16px), transparent 100%);
 }
 
 .sidebar-section-title {
-  font-size: 0.8rem;
-  color: var(--muted);
-  padding: 0 8px 8px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--subtle);
+  padding: 14px 10px 6px;
+}
+
+.sessions-list > .sidebar-section-title:first-child {
+  padding-top: 4px;
 }
 
 .sessions-list {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
 }
 
 .session-item {
+  position: relative;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 6px 8px;
+  gap: 8px;
+  min-height: 34px;
+  padding: 7px 10px;
   border-radius: var(--radius-sm);
   font-size: 0.875rem;
   color: var(--text-2);
   cursor: pointer;
   user-select: none;
-  transition: background-color 0.12s ease;
+  transition: background-color 0.12s ease, color 0.12s ease;
 }
 
 .session-item:hover {
   background: var(--hover);
+  color: var(--text);
 }
 
 .session-item.active {
   background: var(--active);
   color: var(--text);
+  font-weight: 500;
+}
+
+.session-item.active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--accent);
 }
 
 .session-title-text {
   flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  padding-right: 6px;
+}
+
+.session-time {
+  flex-shrink: 0;
+  font-size: 0.72rem;
+  font-weight: 400;
+  color: var(--subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.session-item:hover .session-time,
+.session-item.active .session-time {
+  display: none;
 }
 
 .session-del-btn {
@@ -622,8 +659,11 @@ kbd {
   height: 13px;
 }
 
+.session-del-btn { display: none; }
+
 .session-item:hover .session-del-btn,
 .session-item.active .session-del-btn {
+  display: inline-flex;
   opacity: 1;
 }
 
@@ -636,6 +676,12 @@ kbd {
   font-size: 0.84rem;
   color: var(--subtle);
   padding: 6px 10px;
+}
+
+/* En la app de Android el contenedor nativo ya reserva las barras del sistema */
+.in-android-app {
+  --safe-top: 0px;
+  --safe-bottom: 0px;
 }
 
 .sidebar-bottom {
@@ -690,6 +736,18 @@ kbd {
 .provider-usage-card h4 { margin: 0 0 8px; }
 .provider-usage-card small, .provider-usage-card p { color: var(--text-2); font-size: 0.8rem; }
 .provider-usage-card p { margin: 6px 0; }
+.quota-row { margin: 10px 0 12px; }
+.quota-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.quota-label { font-size: 0.85rem; color: var(--text-2); }
+.quota-value { font-size: 0.8rem; color: var(--text-2); }
+.quota-value strong { font-size: 1.5rem; font-weight: 600; color: var(--text); letter-spacing: -0.02em; margin-right: 2px; }
+.quota-bar { position: relative; height: 26px; border-radius: 8px; overflow: hidden; border: 1px solid var(--border);
+  background: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--text-2) 14%, transparent) 6px 7px); }
+.quota-fill { position: absolute; inset: 0 auto 0 0; background: color-mix(in srgb, var(--accent) 55%, transparent); transition: width .3s ease; }
+.quota-row.is-warn .quota-fill { background: color-mix(in srgb, #e0a030 60%, transparent); }
+.quota-row.is-full .quota-fill { background: color-mix(in srgb, #e05050 60%, transparent); }
+.quota-reset { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); font-size: 0.72rem; color: var(--text);
+  background: color-mix(in srgb, var(--bg, #000) 55%, transparent); padding: 1px 6px; border-radius: 6px; white-space: nowrap; }
 
 .user-details {
   flex: 1;
@@ -3062,6 +3120,16 @@ kbd {
   .sidebar.open {
     transform: translateX(0);
     box-shadow: var(--shadow-lg);
+  }
+
+  .session-item {
+    min-height: 42px;
+    padding: 10px 12px;
+    font-size: 0.94rem;
+  }
+
+  .sidebar-bottom {
+    margin-top: auto;
   }
 
   .sidebar-backdrop {
