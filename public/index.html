@@ -364,16 +364,11 @@
           </div>
 
           <!-- Controles bajo la caja de texto -->
-          <div class="provider-usage-chips" id="provider-usage-chips" aria-label="Uso por IA">
-            <button type="button" class="chip-btn plan-chip" id="plan-chip" title="Ver uso de Claude"><svg class="chip-icon"><use href="#i-claude"/></svg>Claude · uso</button>
-            <button type="button" class="chip-btn" data-provider-usage="codex"><svg class="chip-icon"><use href="#i-openai"/></svg>ChatGPT · uso</button>
-            <button type="button" class="chip-btn" data-provider-usage="gemini"><svg class="chip-icon"><use href="#i-gemini"/></svg>Gemini · uso</button>
-          </div>
           <div class="composer-toolbar">
             <div class="toolbar-left">
               <div class="custom-dropdown" id="dropdown-project">
                 <button type="button" class="chip-btn" id="input-ws-pill" aria-haspopup="menu" aria-expanded="false" title="Carpeta del proyecto">
-                  <span class="ws-name-text" id="input-ws-name">Proyecto</span>
+                  <svg class="chip-lead"><use href="#i-folder"/></svg><span class="ws-name-text" id="input-ws-name">Proyecto</span>
                   <svg class="chevron-icon"><use href="#i-chevron-down"/></svg>
                 </button>
                 <div class="dropdown-menu project-menu" id="menu-project" role="menu">
@@ -493,19 +488,24 @@
             </div>
           </div>
 
+          <div class="provider-usage-chips" id="provider-usage-chips" aria-label="Uso por IA">
+            <button type="button" class="chip-btn plan-chip" id="plan-chip" title="Ver uso de Claude"><svg class="chip-icon"><use href="#i-claude"/></svg>Claude · uso</button>
+            <button type="button" class="chip-btn" data-provider-usage="codex"><svg class="chip-icon"><use href="#i-openai"/></svg>ChatGPT · uso</button>
+            <button type="button" class="chip-btn" data-provider-usage="gemini"><svg class="chip-icon"><use href="#i-gemini"/></svg>Gemini · uso</button>
+          </div>
           <!-- Sugerencias (solo en la pantalla de inicio) -->
           <div class="starter-cards">
             <button type="button" class="starter-card" data-prompt="Revisa la estructura de este proyecto y explícame sus componentes clave.">
-              <svg><use href="#i-folder"/></svg><span class="starter-text">Explorar el proyecto</span>
+              <span class="starter-icon"><svg><use href="#i-folder"/></svg></span><span class="starter-body"><span class="starter-text">Explorar el proyecto</span><span class="starter-desc">Estructura y componentes clave</span></span>
             </button>
             <button type="button" class="starter-card" data-prompt="Analiza el código en busca de posibles errores, bugs o mejoras de rendimiento.">
-              <svg><use href="#i-search"/></svg><span class="starter-text">Buscar bugs</span>
+              <span class="starter-icon"><svg><use href="#i-search"/></svg></span><span class="starter-body"><span class="starter-text">Buscar bugs</span><span class="starter-desc">Errores y mejoras de rendimiento</span></span>
             </button>
             <button type="button" class="starter-card" data-prompt="Ejecuta git status y git diff para mostrarme los cambios pendientes.">
-              <svg><use href="#i-refresh"/></svg><span class="starter-text">Estado de Git</span>
+              <span class="starter-icon"><svg><use href="#i-refresh"/></svg></span><span class="starter-body"><span class="starter-text">Estado de Git</span><span class="starter-desc">Cambios pendientes y diff</span></span>
             </button>
             <button type="button" class="starter-card" data-prompt="Crea un archivo README.md con la documentación inicial.">
-              <svg><use href="#i-feather"/></svg><span class="starter-text">Documentar</span>
+              <span class="starter-icon"><svg><use href="#i-feather"/></svg></span><span class="starter-body"><span class="starter-text">Documentar</span><span class="starter-desc">Crea un README inicial</span></span>
             </button>
           </div>
         </div>
