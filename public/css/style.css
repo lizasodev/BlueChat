@@ -2070,17 +2070,8 @@ kbd {
   background: color-mix(in srgb, var(--surface) 45%, transparent);
 }
 .provider-usage-chips .chip-btn:hover { color: var(--text); }
-.chip-meter {
-  position: relative;
-  width: 34px;
-  height: 4px;
-  border-radius: 4px;
-  overflow: hidden;
-  background: color-mix(in srgb, var(--muted) 25%, transparent);
-}
-.chip-meter > span { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--accent); }
-.plan-chip.is-warn .chip-meter > span { background: #d69a2d; }
-.plan-chip.is-full .chip-meter > span { background: #d9534f; }
+.plan-chip.is-warn .chip-pct { color: #d69a2d; }
+.plan-chip.is-full .chip-pct { color: #d9534f; }
 .chip-pct { font-variant-numeric: tabular-nums; color: var(--text-2); }
 
 .chip-icon {
@@ -2097,8 +2088,6 @@ kbd {
   flex-shrink: 0;
 }
 
-.plan-chip.is-warn { color: #b7791f; }
-.plan-chip.is-full { color: #c53d38; }
 
 .plan-chip-reset { color: var(--muted); }
 
@@ -3321,7 +3310,6 @@ kbd {
     padding: 4px 8px;
   }
 
-  .provider-usage-chips .chip-meter { display: none; }
 
   .composer-toolbar .chevron-icon { display: none; }
 

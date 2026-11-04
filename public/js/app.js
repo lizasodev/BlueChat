@@ -3073,12 +3073,12 @@ function renderProviderUsage() {
     const win = provider.quota.available ? tightestWindow(provider.quota) : null;
     if (win) {
       button.className = `chip-btn plan-chip ${win.percent >= PLAN_CRITICAL_PERCENT ? 'is-full' : win.percent >= PLAN_WARN_PERCENT ? 'is-warn' : ''}`;
-      button.innerHTML = `${icon}${escapeHtml(provider.name)}<span class="chip-meter"><span style="width:${Math.round(100 - win.percent)}%"></span></span><span class="chip-pct">${Math.round(100 - win.percent)}%</span>`;
+      button.innerHTML = `${icon}${escapeHtml(provider.name)} <span class="chip-pct">${Math.round(100 - win.percent)}%</span>`;
       button.title = `${win.key === 'session' ? 'Sesión' : 'Semana'}: ${Math.round(100 - win.percent)}% restante · ${formatPlanReset(win.resetsAt)}`;
     } else {
-      const usage = provider.localUsage;
-      const detail = provider.connection.loggedIn ? usage.tracked ? `${usage.responses} resp.` : 'sin datos' : 'sin conectar';
-      button.innerHTML = `${icon}${escapeHtml(provider.name)} · ${escapeHtml(detail)}`;
+      // Sin fuente de cuota (Gemini) no hay porcentaje: un guion; el motivo va en el title (quota.message)
+      const connected = provider.connection.loggedIn;
+      button.innerHTML = `${icon}${escapeHtml(provider.name)} <span class="chip-pct">${connected ? '—' : 'sin conectar'}</span>`;
     }
     if (!win) button.title = provider.quota.message || "";
     chips?.append(button);
@@ -3655,7 +3655,7 @@ function renderPlanChip() {
     return;
   }
   chip.className = `chip-btn plan-chip ${win.percent >= PLAN_CRITICAL_PERCENT ? 'is-full' : win.percent >= PLAN_WARN_PERCENT ? 'is-warn' : ''}`;
-  chip.innerHTML = `<svg class="chip-icon"><use href="#i-claude"/></svg>Claude<span class="chip-meter"><span style="width:${Math.round(100 - win.percent)}%"></span></span><span class="chip-pct">${Math.round(100 - win.percent)}%</span>`;
+  chip.innerHTML = `<svg class="chip-icon"><use href="#i-claude"/></svg>Claude <span class="chip-pct">${Math.round(100 - win.percent)}%</span>`;
   chip.title = `${win.key === 'session' ? 'Sesión' : 'Semana'}: ${Math.round(100 - win.percent)}% restante · ${formatPlanReset(win.resetsAt)}`;
   chip.hidden = false;
 }
