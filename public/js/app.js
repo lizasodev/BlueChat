@@ -676,30 +676,190 @@ async function loadSessions() {
   }
 }
 
-// Grupo por fecha de la última actividad (Hoy, Ayer, Últimos 7 días...)
-function sessionGroupLabel(ts) {
-  const date = new Date(ts || 0);
-  const today = new Date(); today.setHours(0, 0, 0, 0);
-  const days = Math.floor((today - new Date(date).setHours(0, 0, 0, 0)) / 86400000);
-  if (days <= 0) return 'Hoy';
-  if (days === 1) return 'Ayer';
-  if (days < 7) return 'Últimos 7 días';
-  if (days < 30) return 'Últimos 30 días';
-  return 'Anteriores';
+// --- Lista de chats (estilo ChatGPT): fijados arriba, «Recientes» plegable y archivados al final ---
+let recentsCollapsed = readPref('zer0code_recents_collapsed', '') === '1';
+let archivedOpen = false;
+let sessionMenuEl = null;
+
+function closeSessionMenu() {
+  sessionMenuEl?.remove();
+  sessionMenuEl = null;
+  document.querySelectorAll('.session-item.menu-open').forEach(el => el.classList.remove('menu-open'));
 }
 
-// Hora (hoy) o fecha corta de la última actividad
-function sessionTimeLabel(ts) {
-  if (!ts) return '';
-  const date = new Date(ts);
-  const sameDay = date.toDateString() === new Date().toDateString();
-  return sameDay
-    ? date.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })
-    : date.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }).replace('.', '');
+async function patchSession(id, patch) {
+  try {
+    const res = await authFetch(`/api/sessions/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(patch)
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.error || 'No se pudo guardar');
+    await loadSessions();
+    return true;
+  } catch (err) {
+    showToast(err.message);
+    return false;
+  }
+}
+
+// Título largo: al pasar el ratón se desliza hasta el final (como en ChatGPT)
+function setupTitleMarquee(item) {
+  const wrap = item.querySelector('.session-title-wrap');
+  const text = item.querySelector('.session-title-text');
+  item.addEventListener('mouseenter', () => {
+    const overflow = text.scrollWidth - wrap.clientWidth;
+    if (overflow > 4) {
+      text.style.setProperty('--marquee-x', `-${overflow + 6}px`);
+      text.style.setProperty('--marquee-t', `${Math.max(2, overflow / 28)}s`);
+      item.classList.add('marquee');
+    }
+  });
+  item.addEventListener('mouseleave', () => item.classList.remove('marquee'));
+}
+
+function startRename(item, sess) {
+  closeSessionMenu();
+  const wrap = item.querySelector('.session-title-wrap');
+  const input = document.createElement('input');
+  input.className = 'session-rename';
+  input.value = sess.title;
+  input.maxLength = 120;
+  wrap.replaceChildren(input);
+  item.classList.add('renaming');
+  input.focus();
+  input.select();
+  let done = false;
+  const finish = async (save) => {
+    if (done) return;
+    done = true;
+    const title = input.value.trim();
+    if (save && title && title !== sess.title) {
+      await patchSession(sess.id, { title });
+      if (sess.id === activeSessionId) topChatTitle.textContent = title;
+    } else {
+      renderSessionsList(lastSessionsList);
+    }
+  };
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); finish(true); }
+    else if (e.key === 'Escape') { e.preventDefault(); finish(false); }
+  });
+  input.addEventListener('blur', () => finish(true));
+  input.addEventListener('click', (e) => e.stopPropagation());
+}
+
+function sessionProjectFolders() {
+  const seen = new Set();
+  return [currentWorkspace, ...lastSessionsList.map(s => s.workspace)]
+    .filter(p => p && !seen.has(p.toLowerCase()) && seen.add(p.toLowerCase()))
+    .slice(0, 10);
+}
+
+function openSessionMenu(item, sess, anchor) {
+  const wasOpen = item.classList.contains('menu-open');
+  closeSessionMenu();
+  if (wasOpen) return;
+  item.classList.add('menu-open');
+  const menu = document.createElement('div');
+  menu.className = 'session-menu';
+  menu.setAttribute('role', 'menu');
+  const row = (icon, label, action, cls = '') => `<button type="button" class="session-menu-row ${cls}" role="menuitem" data-act="${action}"><svg><use href="#i-${icon}"/></svg><span>${label}</span></button>`;
+  const folders = sessionProjectFolders().filter(f => f !== sess.workspace);
+  menu.innerHTML = [
+    row('pencil', 'Renombrar', 'rename'),
+    sess.archived ? '' : row('pin', sess.pinned ? 'Desfijar' : 'Fijar', 'pin'),
+    '<div class="session-menu-sep"></div>',
+    row('share', 'Compartir', 'share'),
+    '<div class="session-menu-sep"></div>',
+    row('archive', sess.archived ? 'Desarchivar' : 'Archivar', 'archive'),
+    row('trash', 'Eliminar', 'delete', 'danger'),
+    '<div class="session-menu-sep"></div>',
+    `<div class="session-menu-sub"><button type="button" class="session-menu-row" data-act="move" aria-haspopup="menu"><svg><use href="#i-folder"/></svg><span>Mover a un proyecto</span><svg class="session-menu-chev"><use href="#i-chevron-right"/></svg></button>
+      <div class="session-menu session-menu-flyout" role="menu">${folders.length
+        ? folders.map(f => `<button type="button" class="session-menu-row" data-folder="${escapeHtml(f)}" title="${escapeHtml(f)}"><svg><use href="#i-folder"/></svg><span>${escapeHtml(shortPathName(f))}</span></button>`).join('')
+        : '<div class="session-menu-empty">No hay otros proyectos</div>'}
+        <button type="button" class="session-menu-row" data-act="browse"><svg><use href="#i-plus"/></svg><span>Otra carpeta…</span></button>
+      </div></div>`
+  ].join('');
+  document.body.appendChild(menu);
+  sessionMenuEl = menu;
+
+  // A la derecha de la fila (sin tapar sus botones); si no cabe, alineado con el «⋯»
+  const a = anchor.getBoundingClientRect();
+  const rowRect = item.getBoundingClientRect();
+  const r = menu.getBoundingClientRect();
+  let left = rowRect.right + 8;
+  if (left + r.width > innerWidth - 8) left = Math.max(8, a.right - r.width);
+  let top = a.top;
+  if (top + r.height > innerHeight - 8) top = Math.max(8, innerHeight - r.height - 8);
+  menu.style.left = `${left}px`;
+  menu.style.top = `${top}px`;
+  if (left + r.width * 2 > innerWidth - 8) menu.classList.add('flyout-left');
+
+  menu.addEventListener('click', async (e) => {
+    e.stopPropagation();
+    const btn = e.target.closest('[data-act],[data-folder]');
+    if (!btn) return;
+    if (btn.dataset.act === 'move') { btn.parentElement.classList.toggle('open'); return; }
+    closeSessionMenu();
+    if (btn.dataset.folder) { if (await patchSession(sess.id, { workspace: btn.dataset.folder })) showToast(`Movida a ${shortPathName(btn.dataset.folder)}`); return; }
+    switch (btn.dataset.act) {
+      case 'rename': startRename(item, sess); break;
+      case 'pin': patchSession(sess.id, { pinned: !sess.pinned }); break;
+      case 'archive':
+        if (await patchSession(sess.id, { archived: !sess.archived })) {
+          showToast(sess.archived ? 'Conversación desarchivada' : 'Conversación archivada');
+          if (!sess.archived && sess.id === activeSessionId) newChat();
+        }
+        break;
+      case 'delete':
+        if (confirm(`¿Eliminar la conversación "${sess.title}"?`)) await deleteSession(sess.id);
+        break;
+      case 'share': {
+        const url = `${location.origin}/?session=${encodeURIComponent(sess.id)}`;
+        try { await navigator.clipboard.writeText(url); showToast('Enlace copiado: solo se abre con tu cuenta'); }
+        catch { prompt('Copia el enlace de la conversación:', url); }
+        break;
+      }
+      case 'browse': {
+        const dir = prompt('Ruta de la carpeta del proyecto:', sess.workspace || currentWorkspace || '');
+        if (dir && dir.trim()) patchSession(sess.id, { workspace: dir.trim() });
+        break;
+      }
+    }
+  });
+}
+
+function buildSessionItem(sess) {
+  const item = document.createElement('div');
+  item.className = 'session-item' + (sess.id === activeSessionId ? ' active' : '') + (sess.pinned ? ' pinned' : '');
+  item.innerHTML = `
+    <span class="session-title-wrap"><span class="session-title-text" title="${escapeHtml(sess.title)}">${escapeHtml(sess.title)}</span></span>
+    <span class="session-actions">
+      <button type="button" class="session-act session-more" title="Más opciones" aria-label="Más opciones" aria-haspopup="menu"><svg><use href="#i-dots"/></svg></button>
+      ${sess.archived ? '' : `<button type="button" class="session-act session-pin${sess.pinned ? ' on' : ''}" title="${sess.pinned ? 'Desfijar' : 'Fijar'}" aria-label="${sess.pinned ? 'Desfijar' : 'Fijar'}"><svg><use href="#i-pin"/></svg></button>`}
+    </span>`;
+  item.addEventListener('click', (e) => {
+    if (e.target.closest('.session-actions') || item.classList.contains('renaming')) return;
+    openSession(sess.id);
+  });
+  item.querySelector('.session-more').addEventListener('click', (e) => {
+    e.stopPropagation();
+    openSessionMenu(item, sess, e.currentTarget);
+  });
+  item.querySelector('.session-pin')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    patchSession(sess.id, { pinned: !sess.pinned });
+  });
+  setupTitleMarquee(item);
+  return item;
 }
 
 function renderSessionsList(sessions) {
   lastSessionsList = sessions;
+  closeSessionMenu();
   sessionsList.innerHTML = '';
   if (sessions.length === 0) {
     sessionsList.innerHTML = '<div class="sessions-loading">Sin conversaciones previas</div>';
@@ -707,49 +867,45 @@ function renderSessionsList(sessions) {
   }
 
   const query = sessionFilter.trim().toLowerCase();
-  const visible = query ? sessions.filter(s => (s.title || '').toLowerCase().includes(query)) : sessions;
-  if (visible.length === 0) {
+  const matches = query ? sessions.filter(s => (s.title || '').toLowerCase().includes(query)) : sessions;
+  if (matches.length === 0) {
     sessionsList.innerHTML = '<div class="sessions-loading">Ninguna conversación coincide</div>';
     return;
   }
+  const live = matches.filter(s => !s.archived);
+  const ordered = [...live.filter(s => s.pinned), ...live.filter(s => !s.pinned)];
+  const archived = matches.filter(s => s.archived);
 
-  let currentGroup = null;
-  visible.forEach(sess => {
-    const group = sessionGroupLabel(sess.updatedAt || sess.createdAt);
-    if (group !== currentGroup) {
-      currentGroup = group;
-      const heading = document.createElement('div');
-      heading.className = 'sidebar-section-title';
-      heading.textContent = group;
-      sessionsList.appendChild(heading);
-    }
-    const item = document.createElement('div');
-    item.className = 'session-item' + (sess.id === activeSessionId ? ' active' : '');
-    item.innerHTML = `
-      <span class="session-title-text" title="${escapeHtml(sess.title)}">${escapeHtml(sess.title)}</span>
-      <span class="session-time">${escapeHtml(sessionTimeLabel(sess.updatedAt || sess.createdAt))}</span>
-      <button class="session-del-btn" title="Eliminar chat" aria-label="Eliminar chat" data-id="${sess.id}">
-        <svg><use href="#i-trash"/></svg>
-      </button>
-    `;
-
-    item.addEventListener('click', (e) => {
-      if (e.target.closest('.session-del-btn')) return;
-      openSession(sess.id);
-    });
-
-    const delBtn = item.querySelector('.session-del-btn');
-    delBtn.addEventListener('click', async (e) => {
-      e.stopPropagation();
-      if (confirm(`¿Eliminar la conversación "${sess.title}"?`)) {
-        await deleteSession(sess.id);
-      }
-    });
-
-    sessionsList.appendChild(item);
+  const header = document.createElement('button');
+  header.type = 'button';
+  header.className = `sidebar-section-toggle${recentsCollapsed && !query ? ' collapsed' : ''}`;
+  header.setAttribute('aria-expanded', String(!recentsCollapsed || !!query));
+  header.innerHTML = '<span>Recientes</span><svg><use href="#i-chevron-down"/></svg>';
+  header.addEventListener('click', () => {
+    recentsCollapsed = !recentsCollapsed;
+    writePref('zer0code_recents_collapsed', recentsCollapsed ? '1' : '');
+    renderSessionsList(lastSessionsList);
   });
+  sessionsList.appendChild(header);
+
+  if (!recentsCollapsed || query) {
+    ordered.forEach(sess => sessionsList.appendChild(buildSessionItem(sess)));
+  }
+
+  if (archived.length) {
+    const arch = document.createElement('button');
+    arch.type = 'button';
+    arch.className = `sidebar-section-toggle archived-toggle${archivedOpen || query ? '' : ' collapsed'}`;
+    arch.innerHTML = `<span>Archivados · ${archived.length}</span><svg><use href="#i-chevron-down"/></svg>`;
+    arch.addEventListener('click', () => { archivedOpen = !archivedOpen; renderSessionsList(lastSessionsList); });
+    sessionsList.appendChild(arch);
+    if (archivedOpen || query) archived.forEach(sess => sessionsList.appendChild(buildSessionItem(sess)));
+  }
   if (shellReady) updateTopTitle();
 }
+
+document.addEventListener('click', (e) => { if (sessionMenuEl && !e.target.closest('.session-menu')) closeSessionMenu(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSessionMenu(); });
 
 async function openSession(id) {
   if (incognitoMode) setIncognito(false);

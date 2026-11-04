@@ -618,58 +618,144 @@ kbd {
   background: var(--accent);
 }
 
-.session-title-text {
+.session-title-wrap {
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
+  mask-image: linear-gradient(to right, #000 calc(100% - 18px), transparent);
 }
 
-.session-time {
-  flex-shrink: 0;
-  font-size: 0.72rem;
-  font-weight: 400;
-  color: var(--subtle);
-  font-variant-numeric: tabular-nums;
+.session-title-text {
+  display: inline-block;
+  white-space: nowrap;
+  transform: translateX(0);
+  transition: transform .25s ease;
 }
 
-.session-item:hover .session-time,
-.session-item.active .session-time {
+/* Título largo: se desliza al pasar el ratón para leerlo entero */
+.session-item.marquee .session-title-text {
+  animation: session-marquee var(--marquee-t, 3s) linear .35s forwards;
+}
+
+@keyframes session-marquee {
+  to { transform: translateX(var(--marquee-x, 0)); }
+}
+
+.session-rename {
+  width: 100%;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  padding: 2px 6px;
+  font: inherit;
+  outline: none;
+}
+
+.session-item.renaming .session-title-wrap { mask-image: none; }
+.session-item.renaming .session-actions { display: none; }
+
+.session-actions {
   display: none;
+  align-items: center;
+  gap: 1px;
+  flex-shrink: 0;
+  margin-right: -4px;
 }
 
-.session-del-btn {
-  opacity: 0;
-  width: 22px;
-  height: 22px;
-  margin: -2px -4px -2px 0;
+.session-item:hover .session-actions,
+.session-item.menu-open .session-actions,
+.session-item:focus-within .session-actions {
+  display: inline-flex;
+}
+
+/* Fijado: el chincheta se queda visible */
+.session-item.pinned .session-actions { display: inline-flex; }
+.session-item.pinned:not(:hover):not(.menu-open) .session-more { display: none; }
+
+.session-act {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: none;
+  width: 24px;
+  height: 24px;
   border: none;
+  border-radius: 6px;
+  background: transparent;
   color: var(--muted);
-  border-radius: 7px;
-  transition: opacity 0.12s, color 0.12s, background-color 0.12s;
 }
 
-.session-del-btn svg {
-  width: 13px;
-  height: 13px;
+.session-act:hover,
+.session-item.menu-open .session-more { background: var(--active); color: var(--text); }
+.session-act svg { width: 15px; height: 15px; }
+.session-pin.on { color: var(--text-2); }
+
+.sidebar-section-toggle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  padding: 10px 10px 6px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.82rem;
+  text-align: left;
 }
 
-.session-del-btn { display: none; }
+.sidebar-section-toggle:hover { color: var(--text); }
+.sidebar-section-toggle svg { width: 13px; height: 13px; transition: transform .15s; }
+.sidebar-section-toggle.collapsed svg { transform: rotate(-90deg); }
+.archived-toggle { margin-top: 10px; }
 
-.session-item:hover .session-del-btn,
-.session-item.active .session-del-btn {
-  display: inline-flex;
-  opacity: 1;
+/* Menú «⋯» de un chat */
+.session-menu {
+  position: fixed;
+  z-index: 450;
+  min-width: 210px;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: var(--shadow-lg);
 }
 
-.session-del-btn:hover {
-  color: var(--danger);
-  background: color-mix(in srgb, var(--danger) 10%, transparent);
+.session-menu-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.875rem;
+  text-align: left;
+}
+
+.session-menu-row:hover { background: var(--hover); }
+.session-menu-row svg { width: 16px; height: 16px; color: var(--text-2); flex-shrink: 0; }
+.session-menu-row span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.session-menu-row.danger, .session-menu-row.danger svg { color: var(--danger); }
+.session-menu-sep { height: 1px; margin: 5px 6px; background: var(--border); }
+.session-menu-chev { width: 14px !important; height: 14px !important; color: var(--muted) !important; }
+.session-menu-sub { position: relative; }
+.session-menu-flyout { display: none; position: absolute; left: calc(100% + 8px); top: -6px; max-height: 300px; overflow-y: auto; }
+.session-menu.flyout-left .session-menu-flyout { left: auto; right: calc(100% + 8px); }
+.session-menu-sub:hover .session-menu-flyout,
+.session-menu-sub.open .session-menu-flyout { display: block; }
+.session-menu-empty { padding: 8px 10px; color: var(--muted); font-size: 0.8rem; }
+
+@media (max-width: 768px) {
+  /* Sin ratón: los botones siempre visibles, y el submenú debajo */
+  .session-actions { display: inline-flex; }
+  .session-item:not(.pinned) .session-pin { display: none; }
+  .session-act { width: 32px; height: 32px; }
+  .session-menu-flyout { position: static; margin-top: 4px; border: none; box-shadow: none; padding: 0 0 0 12px; }
+  .session-menu-sub:hover .session-menu-flyout { display: none; }
+  .session-menu-sub.open .session-menu-flyout { display: block; }
 }
 
 .sessions-loading {

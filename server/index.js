@@ -116,7 +116,9 @@ import {
   deleteSession,
   assignLegacyOwner,
   deleteSessionsByOwner,
-  moveSession
+  moveSession,
+  updateSessionTitle,
+  setSessionFlags
 } from './sessionManager.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -756,6 +758,33 @@ app.post('/api/push/subscribe', requireAuth, (req, res) => {
 
 app.post('/api/push/unsubscribe', requireAuth, (req, res) => {
   removeSubscription(req.user.username, String(req.body?.endpoint || ''));
+  res.json({ success: true });
+});
+
+// Renombrar, fijar, archivar o mover a otro proyecto (carpeta)
+app.patch('/api/sessions/:id', requireAuth, (req, res) => {
+  const id = req.params.id;
+  if (!getSession(id, req.user.username)) {
+    return res.status(404).json({ success: false, error: 'Conversación no encontrada' });
+  }
+  const { title, pinned, archived, workspace } = req.body || {};
+  if (title !== undefined) {
+    const clean = String(title).replace(/\s+/g, ' ').trim().slice(0, 120);
+    if (!clean) return res.status(400).json({ success: false, error: 'El nombre no puede estar vacío' });
+    updateSessionTitle(id, clean);
+  }
+  if (pinned !== undefined || archived !== undefined) {
+    setSessionFlags(id, { pinned: pinned === undefined ? undefined : !!pinned, archived: archived === undefined ? undefined : !!archived });
+  }
+  if (workspace !== undefined) {
+    const dir = String(workspace);
+    if (!path.isAbsolute(dir) || !fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) {
+      return res.status(400).json({ success: false, error: 'Esa carpeta no existe' });
+    }
+    if (!isPathAllowed(req.user, dir)) return res.status(403).json({ success: false, error: 'No tienes acceso a esa carpeta' });
+    moveSession(id, dir);
+  }
+  notifySessionsChanged(req.user.username);
   res.json({ success: true });
 });
 

@@ -62,6 +62,8 @@ export function getAllSessions(owner) {
       createdAt: s.createdAt,
       updatedAt: s.updatedAt,
       messageCount: s.messages ? s.messages.length : 0,
+      ...(s.pinned ? { pinned: true } : {}),
+      ...(s.archived ? { archived: true } : {}),
       // Con qué modelo se respondió por última vez (la app de escritorio lo enseña en la fila del hilo)
       ...lastAssistant(s)
     }))
@@ -94,6 +96,18 @@ export function createSession(title = 'Nueva conversación', workspace = '', { i
   sessions[id] = newSession;
   saveSessions();
   return newSession;
+}
+
+/** Fijar o archivar una conversación (sin tocar su fecha: no debe saltar arriba en la lista) */
+export function setSessionFlags(id, { pinned, archived } = {}) {
+  const s = sessions[id];
+  if (!s) return null;
+  if (typeof pinned === 'boolean') { if (pinned) s.pinned = true; else delete s.pinned; }
+  if (typeof archived === 'boolean') {
+    if (archived) { s.archived = true; delete s.pinned; } else delete s.archived;
+  }
+  saveSessions();
+  return s;
 }
 
 export function updateSessionTitle(id, title) {
