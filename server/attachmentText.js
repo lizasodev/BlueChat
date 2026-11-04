@@ -53,12 +53,29 @@ function decodeXml(s) {
     .replace(/&amp;/g, '&');
 }
 
+/**
+ * XML -> texto en una sola pasada: las etiquetas se descartan (o marcan saltos/tabuladores)
+ * y las entidades se decodifican sin volver a interpretarse como marcado.
+ */
 function xmlToText(xml, { para, cell }) {
-  let s = xml.replace(/<w:tab\/>|<text:tab\/>/g, '\t').replace(/<w:br\/>|<text:line-break\/>/g, '\n');
-  s = s.replace(para, '\n');
-  if (cell) s = s.replace(cell, '\t');
-  s = s.replace(/<[^>]+>/g, '');
-  return decodeXml(s).replace(/\n{3,}/g, '\n\n').trim();
+  let out = '';
+  for (const [tok] of xml.matchAll(/<[^>]*>|[^<]+/g)) {
+    if (tok[0] !== '<') { out += decodeXml(tok); continue; }
+    const tag = tok.match(/^<\/?([\w:.-]+)/)?.[1] || '';
+    const closing = tok[1] === '/';
+    if (tag === 'w:tab' || tag === 'text:tab') out += '\t';
+    else if (tag === 'w:br' || tag === 'text:line-break') out += '\n';
+    else if (closing && para.includes(tag)) out += '\n';
+    else if (closing && cell?.includes(tag)) out += '\t';
+  }
+  return out.replace(/\n{3,}/g, '\n\n').trim();
+}
+
+/** Texto de un fragmento XML (sin estructura). */
+function innerText(xml) {
+  let out = '';
+  for (const [tok] of xml.matchAll(/<[^>]*>|[^<]+/g)) if (tok[0] !== '<') out += decodeXml(tok);
+  return out;
 }
 
 function byNumber(a, b) {
@@ -68,18 +85,18 @@ function byNumber(a, b) {
 function extractDocx(zip) {
   const parts = ['word/document.xml', ...zip.names.filter(n => /^word\/(header|footer|footnotes|endnotes)\d*\.xml$/.test(n))];
   return parts.map(n => zip.read(n)).filter(Boolean)
-    .map(x => xmlToText(x, { para: /<\/w:p>/g, cell: /<\/w:tc>/g })).join('\n\n');
+    .map(x => xmlToText(x, { para: ['w:p'], cell: ['w:tc'] })).join('\n\n');
 }
 
 function extractPptx(zip) {
   return zip.names.filter(n => /^ppt\/slides\/slide\d+\.xml$/.test(n)).sort(byNumber)
-    .map((n, i) => `--- Diapositiva ${i + 1} ---\n` + xmlToText(zip.read(n) || '', { para: /<\/a:p>/g })).join('\n\n');
+    .map((n, i) => `--- Diapositiva ${i + 1} ---\n` + xmlToText(zip.read(n) || '', { para: ['a:p'] })).join('\n\n');
 }
 
 function extractXlsx(zip) {
   const shared = [];
   const ss = zip.read('xl/sharedStrings.xml');
-  if (ss) for (const m of ss.matchAll(/<si>([\s\S]*?)<\/si>/g)) shared.push(decodeXml(m[1].replace(/<[^>]+>/g, '')));
+  if (ss) for (const m of ss.matchAll(/<si>([\s\S]*?)<\/si>/g)) shared.push(innerText(m[1]));
   return zip.names.filter(n => /^xl\/worksheets\/sheet\d+\.xml$/.test(n)).sort(byNumber).map((n, i) => {
     const xml = zip.read(n) || '';
     const rows = [...xml.matchAll(/<row[^>]*>([\s\S]*?)<\/row>/g)].map(r =>
@@ -87,7 +104,7 @@ function extractXlsx(zip) {
         const attrs = c[1]; const body = c[2] || '';
         const v = body.match(/<v>([\s\S]*?)<\/v>/)?.[1];
         if (/t="s"/.test(attrs)) return shared[+v] ?? '';
-        if (/t="inlineStr"/.test(attrs)) return decodeXml(body.replace(/<[^>]+>/g, ''));
+        if (/t="inlineStr"/.test(attrs)) return innerText(body);
         return v != null ? decodeXml(v) : '';
       }).join('\t'));
     return `--- Hoja ${i + 1} ---\n` + rows.join('\n');
@@ -96,7 +113,7 @@ function extractXlsx(zip) {
 
 function extractOdf(zip) {
   const xml = zip.read('content.xml');
-  return xml ? xmlToText(xml, { para: /<\/text:(p|h)>/g, cell: /<\/table:table-cell>/g }) : '';
+  return xml ? xmlToText(xml, { para: ['text:p', 'text:h'], cell: ['table:table-cell'] }) : '';
 }
 
 // --- PDF (best-effort: texto de streams FlateDecode con operadores Tj/TJ) -----
@@ -125,7 +142,7 @@ function extractPdf(buf) {
     } catch { re.lastIndex = end; continue; }
     if (!/T[jJ*]|'/.test(content)) { re.lastIndex = end; continue; }
     let text = '';
-    for (const t of content.matchAll(/\[((?:\\.|[^\]])*)\]\s*TJ|\(((?:\\.|[^\\)])*)\)\s*(?:Tj|'|")|(T\*|Td|TD|ET)/g)) {
+    for (const t of content.matchAll(/\[((?:\\.|[^\]\\])*)\]\s*TJ|\(((?:\\.|[^\\)])*)\)\s*(?:Tj|'|")|(T\*|Td|TD|ET)/g)) {
       if (t[3]) { text += t[3] === 'ET' ? '\n' : (t[3] === 'Td' || t[3] === 'TD' || t[3] === 'T*') ? '\n' : ''; continue; }
       if (t[2] != null) { text += pdfString(t[2]); continue; }
       for (const part of t[1].matchAll(/\(((?:\\.|[^\\)])*)\)|(-?\d+\.?\d*)/g)) {
