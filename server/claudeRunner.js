@@ -5,6 +5,7 @@ import os from 'os';
 import { fileURLToPath } from 'url';
 import { DATA_DIR } from './paths.js';
 import { toolBinary } from './toolsManager.js';
+import { needsTextExtraction, extractText } from './attachmentText.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -76,6 +77,15 @@ export function writeTempAttachments(attachments) {
       const filePath = path.join(dir, `${i}-${safeName}`);
       fs.writeFileSync(filePath, buf);
       files.push(filePath);
+      // Word, Excel, PowerPoint, OpenDocument y PDF: los agentes no leen esos binarios, se añade su texto
+      if (needsTextExtraction(safeName)) {
+        const text = extractText(safeName, buf);
+        if (text) {
+          const txtPath = `${filePath}.txt`;
+          fs.writeFileSync(txtPath, text, 'utf-8');
+          files.push(txtPath);
+        }
+      }
     });
   } catch (err) {
     removeTempDir(dir);
