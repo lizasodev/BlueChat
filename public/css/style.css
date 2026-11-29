@@ -6244,3 +6244,185 @@ kbd {
     visibility: hidden;
   }
 }
+
+/* --------------------------------------------------------------------------
+   Aspecto 2.7: web en el móvil
+   -------------------------------------------------------------------------- */
+@media (max-width: 768px) {
+  /* Barra de arriba limpia: sin línea, fondo translúcido y botones sin caja */
+  .top-nav {
+    min-height: 52px;
+    padding: 6px 8px;
+    padding-top: calc(6px + var(--safe-top));
+    border-bottom: none;
+    background: color-mix(in srgb, var(--bg) 78%, transparent);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+
+  #btn-hamburger,
+  .top-nav .icon-btn {
+    width: 40px;
+    height: 40px;
+    border: none;
+    border-radius: 12px;
+    background: transparent;
+    box-shadow: none;
+    color: var(--text-2);
+  }
+
+  #btn-hamburger svg,
+  .top-nav .icon-btn svg {
+    width: 21px;
+    height: 21px;
+  }
+
+  .top-chat-title {
+    font-size: 0.95rem;
+    font-weight: 600;
+  }
+
+  /* Saludo más compacto */
+  .empty-greeting {
+    font-size: 1.7rem;
+    gap: 12px;
+    letter-spacing: -0.035em;
+  }
+
+  .empty-greeting .greeting-mark .raptor-mark {
+    width: 52px;
+    height: 52px;
+  }
+
+  /* Cuadro de texto un poco más amplio y la bandeja pegada */
+  .input-area {
+    padding: 0 10px calc(10px + var(--safe-bottom));
+  }
+
+  .input-card {
+    border-radius: 24px;
+    padding: 12px 10px 8px 16px;
+  }
+
+  #prompt-input {
+    font-size: 16px; /* sin zoom automático al escribir en iOS */
+  }
+
+  .composer-toolbar {
+    margin: -20px 10px 0;
+    padding: 26px 6px 6px;
+  }
+
+  .composer-toolbar .chip-btn,
+  .composer-toolbar .toolbar-left .chip-btn {
+    height: 32px;
+    padding: 0 8px;
+    max-width: 150px;
+  }
+
+  /* Cajón lateral: esquinas redondeadas, cabecera con logo y filas más compactas */
+  .sidebar {
+    width: min(86vw, 320px);
+    border-right: none;
+    border-radius: 0 22px 22px 0;
+  }
+
+  .sidebar.open {
+    box-shadow: 0 0 0 1px var(--border), 0 30px 80px -20px rgb(6 26 58 / .45);
+  }
+
+  .sidebar-backdrop {
+    background: rgb(6 12 24 / .38);
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+  }
+
+  .sidebar-head {
+    padding: calc(14px + var(--safe-top)) 10px 10px 16px;
+  }
+
+  .sidebar-head .brand-mark {
+    display: inline-flex;
+  }
+
+  .sidebar-nav {
+    padding: 0 8px 4px;
+  }
+
+  .sidebar-nav .nav-item,
+  .sidebar-nav .nav-item-new {
+    min-height: 42px;
+    font-size: 0.95rem;
+  }
+
+  .session-item {
+    min-height: 40px;
+    padding: 8px 10px;
+    font-size: 0.93rem;
+  }
+
+  .sessions-list .sidebar-section-toggle {
+    margin-top: 12px;
+    padding: 8px 10px 6px;
+    font-size: 0.9rem;
+  }
+
+  /* Los «⋯» sin hover en táctil: discretos para no cargar la lista */
+  .session-item .session-actions {
+    display: inline-flex;
+    opacity: .45;
+  }
+
+  .session-item.active .session-actions,
+  .session-item.menu-open .session-actions {
+    opacity: 1;
+  }
+
+  .project-item .project-count {
+    display: none;
+  }
+
+  .sidebar-bottom {
+    padding: 10px 10px calc(10px + var(--safe-bottom));
+  }
+
+  /* Archivos en el móvil */
+  .library-open .library-page {
+    padding: 10px 14px 0;
+  }
+
+  .library-page-head .library-sub {
+    display: none;
+  }
+
+  .library-page .library-tools {
+    padding-top: 14px;
+  }
+
+  .library-grid {
+    gap: 10px;
+    padding-top: 14px;
+  }
+
+  .library-card {
+    border-radius: 14px;
+  }
+
+  .library-card .library-dl {
+    width: 30px;
+    height: 30px;
+    opacity: .9;
+  }
+
+  .library-card-body {
+    padding: 8px 10px 10px;
+  }
+
+  .library-card .library-name {
+    font-size: 0.84rem;
+  }
+
+  .library-card .library-meta {
+    font-size: 0.7rem;
+  }
+}
