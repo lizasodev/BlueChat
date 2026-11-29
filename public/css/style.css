@@ -6233,3 +6233,14 @@ kbd {
   display: grid;
   place-items: center;
 }
+
+/* Con Archivos abierto, la barra de proyectos y chats se esconde: la bodega ocupa todo junto a la columna */
+@media (min-width: 769px) {
+  .library-open .sidebar {
+    display: none;
+  }
+
+  .library-open .top-chat-title {
+    visibility: hidden;
+  }
+}
