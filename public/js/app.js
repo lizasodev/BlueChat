@@ -1,4 +1,4 @@
-import { renderMarkdown, escapeHtml } from './markdown.js';
+import { renderMarkdown, escapeHtml } from './markdown.js?v=pdf-download-2';
 
 // ==========================================================================
 // Zer0Code - Cliente web propio con Auth .env e Historial
@@ -442,6 +442,40 @@ async function hydrateChatImage(img) {
     img.alt = `${img.alt || 'Imagen'} (no disponible)`;
   }
 }
+
+// Los enlaces a archivos locales necesitan el token de sesión, igual que las imágenes.
+messagesContainer.addEventListener('click', async event => {
+  const link = event.target.closest('a');
+  if (!link) return;
+  const href = link.getAttribute('href') || '';
+  if (!href || /^(https?:|mailto:|tel:|data:|blob:|javascript:|#|\/\/)/i.test(href)) return;
+  let filePath;
+  try { filePath = decodeURIComponent(href.replace(/^(file:\/\/|sandbox:)/i, '')); }
+  catch { return; }
+  event.preventDefault();
+  const viewer = window.open('about:blank', '_blank');
+  if (!viewer) {
+    alert('Permite las ventanas emergentes para abrir el archivo.');
+    return;
+  }
+  viewer.opener = null;
+  try {
+    const response = await authFetch(`/api/files/download?path=${encodeURIComponent(filePath)}&workspace=${encodeURIComponent(currentWorkspace || '')}`);
+    if (!response.ok) throw new Error('No se puede descargar el archivo. Puede que ya no exista o no tengas acceso.');
+    const url = URL.createObjectURL(await response.blob());
+    viewer.location.replace(url);
+    // Mantener el recurso mientras el visor lo usa (también al imprimir).
+    const viewerCleanup = setInterval(() => {
+      if (viewer.closed) {
+        URL.revokeObjectURL(url);
+        clearInterval(viewerCleanup);
+      }
+    }, 1000);
+  } catch (err) {
+    viewer.close();
+    alert(err.message || 'No se ha podido descargar el archivo.');
+  }
+});
 
 new MutationObserver(mutations => {
   for (const mutation of mutations) {

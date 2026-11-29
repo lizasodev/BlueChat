@@ -841,6 +841,26 @@ app.get('/api/files/image', requireAuth, (req, res) => {
   }
 });
 
+// Descargas del chat, con la misma autenticación y permisos que el explorador.
+app.get('/api/files/download', requireAuth, (req, res) => {
+  const requested = String(req.query.path || '');
+  if (!requested) return res.status(400).json({ error: 'Falta la ruta del archivo.' });
+  try {
+    const base = fs.realpathSync(String(req.query.workspace || getCurrentWorkspace(req.user)));
+    const resolved = fs.realpathSync(path.resolve(base, requested));
+    if (!isPathAllowed(req.user, base) || !isPathAllowed(req.user, resolved)) {
+      return res.status(403).json({ error: 'No tienes acceso a ese archivo.' });
+    }
+    if (!fs.statSync(resolved).isFile()) return res.status(404).json({ error: 'Archivo no encontrado.' });
+    res.set({ 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "sandbox; default-src 'none'" });
+    res.download(resolved, path.basename(resolved), err => {
+      if (err && !res.headersSent) res.status(404).end();
+    });
+  } catch {
+    res.status(404).json({ error: 'Archivo no encontrado.' });
+  }
+});
+
 // Cambios sin guardar de una carpeta (panel de cambios de la app de escritorio)
 function gitTarget(req, res) {
   const dir = String(req.query.workspace || getCurrentWorkspace(req.user));

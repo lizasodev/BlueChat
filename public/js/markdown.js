@@ -4,7 +4,15 @@
 export function renderMarkdown(text) {
   const source = String(text ?? '');
   if (!window.marked || !window.DOMPurify) return escapeHtml(source);
-  return DOMPurify.sanitize(marked.parse(source), {
+  return DOMPurify.sanitize(marked.parse(source, {
+    walkTokens(token) {
+      // Los adjuntos de Codex usan sandbox:/ruta; convertir antes de sanear
+      // permite pulsarlos sin autorizar protocolos arbitrarios.
+      if (token.type === 'link' && /^sandbox:\/(?!\/)/i.test(token.href || '')) {
+        token.href = token.href.slice('sandbox:'.length);
+      }
+    }
+  }), {
     USE_PROFILES: { html: true },
     FORBID_TAGS: ['style', 'form', 'input', 'button', 'textarea', 'select', 'iframe', 'object', 'embed'],
     FORBID_ATTR: ['style']
