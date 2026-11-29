@@ -5304,3 +5304,81 @@ kbd {
 .composer-toolbar .toolbar-right {
   display: none;
 }
+
+/* --------------------------------------------------------------------------
+   Aspecto 2.4: barra lateral solo con chats y proyectos (como en ChatGPT)
+   -------------------------------------------------------------------------- */
+/* En escritorio, los accesos ya están en la columna de iconos */
+@media (min-width: 769px) {
+  .sidebar .sidebar-nav {
+    display: none;
+  }
+}
+
+.sessions-list .sidebar-section-toggle {
+  margin-top: 6px;
+}
+
+.project-item,
+.project-new {
+  gap: 9px;
+}
+
+.project-new {
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  font: inherit;
+  font-size: 0.875rem;
+}
+
+.project-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  color: var(--accent);
+}
+
+.project-new .project-icon {
+  color: var(--text-2);
+}
+
+.project-icon svg {
+  width: 17px;
+  height: 17px;
+}
+
+/* Al pasar el ratón la carpeta se cambia por la flecha para desplegar */
+.project-icon .project-chev {
+  position: absolute;
+  opacity: 0;
+  color: var(--muted);
+  transition: transform .15s;
+}
+
+.project-item:hover .project-folder { opacity: 0; }
+.project-item:hover .project-chev { opacity: 1; }
+.project-item.open .project-chev { transform: rotate(90deg); }
+
+.project-count {
+  margin-left: auto;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.project-item:hover .project-count,
+.project-item.menu-open .project-count {
+  display: none;
+}
+
+.session-item.in-project {
+  margin-left: 18px;
+  padding-left: 12px;
+  border-left: 1px solid var(--border);
+  border-radius: 0 10px 10px 0;
+}

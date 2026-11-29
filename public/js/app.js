@@ -833,9 +833,25 @@ function updateWorkspaceUI(wsPath) {
 // ==========================================================================
 // 3. Historial de Sesiones & Conversaciones
 // ==========================================================================
+// Proyectos del usuario (nombre + carpeta), como en ChatGPT
+let userProjects = [];
+let activeProjectName = null;
+let projectsCollapsed = readPref('bluechat_projects_collapsed', '') === '1';
+const expandedProjects = new Set();
+const normPath = (p) => String(p || '').replace(/[\\/]+$/, '');
+const projectOfSession = (sess) => userProjects.find(p => normPath(p.path) === normPath(sess.workspace));
+
+async function loadProjects() {
+  try {
+    const res = await authFetch('/api/projects');
+    const data = await res.json();
+    if (data.success) userProjects = data.projects || [];
+  } catch {}
+}
+
 async function loadSessions() {
   try {
-    const res = await authFetch('/api/sessions');
+    const [res] = await Promise.all([authFetch('/api/sessions'), loadProjects()]);
     const data = await res.json();
     renderSessionsList(data.sessions || []);
   } catch (e) {
@@ -1024,22 +1040,158 @@ function buildSessionItem(sess) {
   return item;
 }
 
+// Abrir un proyecto: su carpeta pasa a ser la de trabajo y empieza un chat nuevo dentro
+async function openProject(project) {
+  expandedProjects.add(project.id);
+  if (normPath(project.path) !== normPath(currentWorkspace)) await switchWorkspaceQuiet(project.path);
+  newChat();
+  activeProjectName = project.name;
+  topChatTitle.textContent = project.name;
+  promptInput.placeholder = `Nuevo chat en ${project.name}`;
+}
+
+async function createProjectFromSidebar() {
+  const name = prompt('Nombre del proyecto:');
+  if (!name || !name.trim()) return;
+  try {
+    const res = await authFetch('/api/projects', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: name.trim() })
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.error || 'No se pudo crear el proyecto');
+    await loadProjects();
+    showToast(`Proyecto creado: ${data.project.name}`);
+    await openProject(data.project);
+  } catch (err) {
+    showToast(err.message);
+  }
+}
+
+function openProjectMenu(row, project, anchor) {
+  const wasOpen = row.classList.contains('menu-open');
+  closeSessionMenu();
+  if (wasOpen) return;
+  row.classList.add('menu-open');
+  const menu = document.createElement('div');
+  menu.className = 'session-menu';
+  menu.setAttribute('role', 'menu');
+  menu.innerHTML = `
+    <button type="button" class="session-menu-row" role="menuitem" data-act="new"><svg><use href="#i-compose"/></svg><span>Nuevo chat en el proyecto</span></button>
+    <button type="button" class="session-menu-row" role="menuitem" data-act="rename"><svg><use href="#i-pencil"/></svg><span>Renombrar</span></button>
+    <div class="session-menu-sep"></div>
+    <button type="button" class="session-menu-row danger" role="menuitem" data-act="remove"><svg><use href="#i-trash"/></svg><span>Quitar de la lista</span></button>`;
+  document.body.appendChild(menu);
+  sessionMenuEl = menu;
+  const a = anchor.getBoundingClientRect();
+  const r = menu.getBoundingClientRect();
+  let left = row.getBoundingClientRect().right + 8;
+  if (left + r.width > innerWidth - 8) left = Math.max(8, a.right - r.width);
+  menu.style.left = `${left}px`;
+  menu.style.top = `${Math.min(a.top, innerHeight - r.height - 8)}px`;
+  menu.addEventListener('click', async (e) => {
+    e.stopPropagation();
+    const act = e.target.closest('[data-act]')?.dataset.act;
+    if (!act) return;
+    closeSessionMenu();
+    if (act === 'new') return openProject(project);
+    if (act === 'rename') {
+      const name = prompt('Nuevo nombre del proyecto:', project.name);
+      if (!name || !name.trim() || name.trim() === project.name) return;
+      await authFetch(`/api/projects/${encodeURIComponent(project.id)}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: name.trim() }) });
+      return loadSessions();
+    }
+    if (act === 'remove' && confirm(`¿Quitar «${project.name}» de tus proyectos? Sus chats pasan a Recientes y la carpeta no se borra.`)) {
+      await authFetch(`/api/projects/${encodeURIComponent(project.id)}`, { method: 'DELETE' });
+      loadSessions();
+    }
+  });
+}
+
+function buildProjectRow(project, open, count) {
+  const row = document.createElement('div');
+  row.className = 'session-item project-item' + (open ? ' open' : '');
+  row.title = project.path;
+  row.innerHTML = `
+    <span class="project-icon"><svg class="project-folder"><use href="#i-folder"/></svg><svg class="project-chev"><use href="#i-chevron-right"/></svg></span>
+    <span class="session-title-wrap"><span class="session-title-text">${escapeHtml(project.name)}</span></span>
+    ${count ? `<span class="project-count">${count}</span>` : ''}
+    <span class="session-actions">
+      <button type="button" class="session-act session-more" title="Opciones del proyecto" aria-label="Opciones del proyecto" aria-haspopup="menu"><svg><use href="#i-dots"/></svg></button>
+    </span>`;
+  row.querySelector('.project-icon').addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (expandedProjects.has(project.id)) expandedProjects.delete(project.id); else expandedProjects.add(project.id);
+    renderSessionsList(lastSessionsList);
+  });
+  row.addEventListener('click', (e) => {
+    if (e.target.closest('.session-actions')) return;
+    openProject(project);
+  });
+  row.querySelector('.session-more').addEventListener('click', (e) => {
+    e.stopPropagation();
+    openProjectMenu(row, project, e.currentTarget);
+  });
+  return row;
+}
+
+function renderProjectsSection(live, query) {
+  const header = document.createElement('button');
+  header.type = 'button';
+  header.className = `sidebar-section-toggle${projectsCollapsed && !query ? ' collapsed' : ''}`;
+  header.setAttribute('aria-expanded', String(!projectsCollapsed || !!query));
+  header.innerHTML = '<span>Proyectos</span><svg><use href="#i-chevron-down"/></svg>';
+  header.addEventListener('click', () => {
+    projectsCollapsed = !projectsCollapsed;
+    writePref('bluechat_projects_collapsed', projectsCollapsed ? '1' : '');
+    renderSessionsList(lastSessionsList);
+  });
+  sessionsList.appendChild(header);
+  if (projectsCollapsed && !query) return;
+
+  if (!query) {
+    const add = document.createElement('button');
+    add.type = 'button';
+    add.className = 'session-item project-new';
+    add.innerHTML = '<span class="project-icon"><svg><use href="#i-plus"/></svg></span><span>Nuevo proyecto</span>';
+    add.addEventListener('click', createProjectFromSidebar);
+    sessionsList.appendChild(add);
+  }
+
+  for (const project of userProjects) {
+    const chats = live.filter(s => normPath(s.workspace) === normPath(project.path));
+    if (query && !chats.length && !project.name.toLowerCase().includes(query)) continue;
+    const hasActive = chats.some(s => s.id === activeSessionId);
+    const open = !!query || expandedProjects.has(project.id) || hasActive;
+    sessionsList.appendChild(buildProjectRow(project, open, chats.length));
+    if (open) {
+      chats.forEach(sess => {
+        const item = buildSessionItem(sess);
+        item.classList.add('in-project');
+        sessionsList.appendChild(item);
+      });
+    }
+  }
+}
+
 function renderSessionsList(sessions) {
   lastSessionsList = sessions;
   closeSessionMenu();
   sessionsList.innerHTML = '';
-  if (sessions.length === 0) {
-    sessionsList.innerHTML = '<div class="sessions-loading">Sin conversaciones previas</div>';
-    return;
-  }
-
   const query = sessionFilter.trim().toLowerCase();
   const matches = query ? sessions.filter(s => (s.title || '').toLowerCase().includes(query)) : sessions;
-  if (matches.length === 0) {
-    sessionsList.innerHTML = '<div class="sessions-loading">Ninguna conversación coincide</div>';
+  renderProjectsSection(matches.filter(s => !s.archived), query);
+  if (sessions.length === 0) {
+    sessionsList.insertAdjacentHTML('beforeend', '<div class="sessions-loading">Sin conversaciones previas</div>');
     return;
   }
-  const live = matches.filter(s => !s.archived);
+  if (matches.length === 0) {
+    sessionsList.insertAdjacentHTML('beforeend', '<div class="sessions-loading">Ninguna conversación coincide</div>');
+    return;
+  }
+  // Los chats de un proyecto salen dentro del proyecto, no en Recientes
+  const live = matches.filter(s => !s.archived && !projectOfSession(s));
   const ordered = [...live.filter(s => s.pinned), ...live.filter(s => !s.pinned)];
   const archived = matches.filter(s => s.archived);
 
@@ -1138,6 +1290,8 @@ async function deleteSession(id) {
 }
 
 function newChat() {
+  activeProjectName = null;
+  promptInput.placeholder = '¿En qué puedo ayudarte hoy?';
   discardIncognitoSession();
   activeSessionId = null;
   renderMessageQueue();
@@ -2139,6 +2293,7 @@ function handleWsMessage(data) {
 
     // Otro dispositivo creó, borró o actualizó una conversación: refrescar la lista
     case 'sessions_changed':
+    case 'projects_changed':
       scheduleSessionsRefresh();
       break;
 
@@ -3674,7 +3829,7 @@ function syncEmptyState() {
   const empty = emptyState.style.display !== 'none';
   mainApp.classList.toggle('main-app-empty', empty);
   mainApp.classList.toggle('is-chat', !empty);
-  promptInput.placeholder = empty ? '¿En qué puedo ayudarte hoy?' : 'Responde a Blue…';
+  promptInput.placeholder = empty ? (activeProjectName ? `Nuevo chat en ${activeProjectName}` : '¿En qué puedo ayudarte hoy?') : 'Responde a Blue…';
   updateTopTitle();
 }
 
@@ -4647,7 +4802,13 @@ function setupShell() {
     if (action === 'toggle') setSidebarCollapsed(!collapsed);
     else if (action === 'new') btnNewChat.click();
     else if (action === 'search') focusSidebarSearch();
-    else if (action === 'projects') btnChangeWs.click();
+    else if (action === 'projects') {
+      if (collapsed) setSidebarCollapsed(false);
+      projectsCollapsed = false;
+      writePref('bluechat_projects_collapsed', '');
+      renderSessionsList(lastSessionsList);
+      sessionsList.scrollTop = 0;
+    }
     else if (action === 'personalize') openPersonalizeModal();
     else if (action === 'account') {
       if (collapsed) setSidebarCollapsed(false);

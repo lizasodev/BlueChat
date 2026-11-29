@@ -40,6 +40,7 @@ import {
   runTaskAction
 } from './permissionManager.js';
 import { createProject, projectToolHint, isProjectEdit } from './projectCreator.js';
+import { listProjects, createUserProject, updateProject, removeProject, registerProject } from './projectsStore.js';
 import { listTools, installTool, uninstallTool, setToolsNotifier, TOOL_IDS, toolAvailable, toolLabel } from './toolsManager.js';
 
 import {
@@ -903,6 +904,41 @@ app.post('/api/workspace/create', requireAuth, (req, res) => {
   }
 });
 
+// Proyectos (como en ChatGPT): nombre + carpeta; sus conversaciones salen dentro del proyecto
+app.get('/api/projects', requireAuth, (req, res) => {
+  res.json({ success: true, projects: listProjects(req.user.username) });
+});
+
+app.post('/api/projects', requireAuth, (req, res) => {
+  try {
+    const project = createUserProject(req.user, req.body || {});
+    sendToUser(req.user.username, { type: 'projects_changed' });
+    res.json({ success: true, project });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+app.patch('/api/projects/:id', requireAuth, (req, res) => {
+  try {
+    const project = updateProject(req.user.username, req.params.id, req.body || {});
+    sendToUser(req.user.username, { type: 'projects_changed' });
+    res.json({ success: true, project });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+app.delete('/api/projects/:id', requireAuth, (req, res) => {
+  try {
+    removeProject(req.user.username, req.params.id);
+    sendToUser(req.user.username, { type: 'projects_changed' });
+    res.json({ success: true });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
 app.get('/api/quick-locations', requireAuth, (req, res) => {
   res.json({ success: true, locations: getQuickLocations(req.user) });
 });
@@ -1069,6 +1105,7 @@ function startTurn(user, params) {
       create_project: (args) => {
         const project = createProject(user, args);
         movedTo = project.dir;
+        try { registerProject(user, project.dir, project.name); } catch {}
         moveSession(currentSession.id, project.dir);
         try {
           setWorkspace(user, project.dir);
