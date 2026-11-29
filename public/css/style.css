@@ -4955,3 +4955,44 @@ kbd {
   background: transparent;
   border-color: transparent;
 }
+
+/* --------------------------------------------------------------------------
+   Aspecto 2.2.3: nombre en degradado y botón de la barra lateral
+   -------------------------------------------------------------------------- */
+.brand-text {
+  background: linear-gradient(100deg, var(--text) 0%, var(--text) 30%, var(--accent) 75%, #22B5E8 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* El botón de ocultar la barra va al final de la cabecera, como pastilla */
+.sidebar-head #btn-collapse-sidebar {
+  order: 3;
+  margin-left: auto;
+}
+
+#btn-collapse-sidebar,
+#btn-hamburger {
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--muted);
+  box-shadow: var(--shadow-sm);
+  transition: color .15s, border-color .15s, box-shadow .15s;
+}
+
+#btn-collapse-sidebar:hover,
+#btn-hamburger:hover {
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
+  color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 9%, transparent), var(--shadow-sm);
+}
+
+#btn-collapse-sidebar svg,
+#btn-hamburger svg {
+  width: 18px;
+  height: 18px;
+}
