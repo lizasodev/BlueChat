@@ -6,7 +6,7 @@ import { executeTask, EFFORT_LEVELS } from './claudeRunner.js';
 import { executeCodexTask, getCodexBinary } from './codexRunner.js';
 import { executeGeminiTask, getGeminiBinary } from './geminiRunner.js';
 import { geminiPackageDir } from './toolsManager.js';
-import { executeAgyTask, getAgyBinary, hasAgy } from './agyRunner.js';
+import { executeAgyTask, getAgyBinary, hasAgy, probeAgyAuth } from './agyRunner.js';
 import { readCodexCatalog } from './codexCatalog.js';
 
 // Proveedores: cada uno usa la suscripción de su CLI oficial (Claude Code, Codex, Gemini CLI)
@@ -41,7 +41,7 @@ export function setGeminiBackend(backend) {
   if (backend === 'antigravity' && !hasAgy()) throw new Error('Antigravity CLI no está instalado');
   geminiBackend = backend;
   fs.writeFileSync(GEMINI_BACKEND_FILE, JSON.stringify({ backend }, null, 2));
-  statusCache = null;
+  invalidateProvidersStatus();
 }
 
 /**
@@ -49,6 +49,7 @@ export function setGeminiBackend(backend) {
  */
 export function providerOf(modelId) {
   const id = String(modelId || '').toLowerCase();
+  if (id.startsWith('agy:')) return 'gemini';
   if (/^(gpt|o\d|codex)/.test(id)) return 'codex';
   if (id.includes('gemini')) return 'gemini';
   return 'claude';
@@ -189,37 +190,41 @@ function geminiLabel(id) {
 // Antigravity CLI (sustituye a Gemini CLI para Google AI Pro/Ultra): `agy models` lista lo que permite
 // la cuenta, una entrada por esfuerzo (gemini-3.8-flash-high/-medium/-low). Se agrupan en un modelo
 // con sus niveles de esfuerzo, que el runner pasa con --effort.
-const AGY_EFFORTS = ['low', 'medium', 'high'];
+const AGY_EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
 let agyCatalog = null;
 let agyCatalogAt = 0;
+let agyCatalogRefresh = null;
 
-function refreshAgyCatalog() {
+export function refreshAgyCatalog() {
+  if (!useAgy()) return;
+  if (agyCatalogRefresh) return agyCatalogRefresh;
   if (Date.now() - agyCatalogAt < GEMINI_REFRESH_MS) return;
   agyCatalogAt = Date.now();
-  execFile(getAgyBinary(), ['models'], { timeout: 60000, maxBuffer: 1024 * 1024, shell: process.platform === 'win32' }, (err, stdout) => {
-    if (err) return;
+  agyCatalogRefresh = new Promise(resolve => {
+    execFile(getAgyBinary(), ['models'], { timeout: 5000, maxBuffer: 1024 * 1024 }, (err, stdout) => resolve(err ? '' : stdout));
+  }).then(stdout => {
     const groups = new Map();
     for (const line of stdout.split('\n')) {
       const [slug, display] = line.split('\t').map(x => x && x.trim());
-      if (!slug || !display || !/^gemini-/.test(slug)) continue;
-      const [, base = slug, effort] = slug.match(/^(.*?)(?:-(low|medium|high))?$/) || [];
-      if (!groups.has(base)) groups.set(base, { id: base, name: display.replace(/\s*\((High|Medium|Low)\)$/, ''), efforts: [] });
+      if (!slug || !display || !/^[a-z0-9][a-z0-9.-]*$/.test(slug)) continue;
+      const [, base = slug, effort] = slug.match(/^(.*?)(?:-(low|medium|high|xhigh|max))?$/) || [];
+      if (!groups.has(base)) groups.set(base, { id: base, name: display.replace(/\s*\((High|Medium|Low|XHigh|Max)\)$/, ''), efforts: [] });
       if (effort) groups.get(base).efforts.push(effort);
     }
     if (groups.size) agyCatalog = [...groups.values()];
-  });
+  }).finally(() => { agyCatalogRefresh = null; });
+  return agyCatalogRefresh;
 }
 
 function agyModels() {
   refreshAgyCatalog();
   return (agyCatalog || [{ id: 'gemini-3.8-flash', name: 'Gemini 3.8 Flash', efforts: AGY_EFFORTS }]).map((m, i) => {
-    const tier = m.id.includes('flash-lite') ? 'flash-lite' : m.id.includes('flash') ? 'flash' : 'pro';
     return {
-      id: m.id,
+      id: m.id.startsWith('gemini-') ? m.id : `agy:${m.id}`,
       name: m.name,
-      desc: `${GEMINI_TIER_DESC[tier] || 'Modelo de Gemini'} · con tu suscripción de Google AI`,
-      tag: 'Gemini',
-      badge: 'Gemini',
+      desc: 'Disponible en Antigravity',
+      tag: 'Antigravity',
+      badge: 'Antigravity',
       provider: 'gemini',
       effortLevels: AGY_EFFORTS.filter(level => m.efforts.includes(level) && EFFORT_LEVELS.includes(level)),
       ...(i === 0 ? { providerDefault: true } : {})
@@ -264,13 +269,31 @@ export function getProviderModels() {
 const STATUS_TTL_MS = 30 * 1000;
 let statusCache = null;
 let statusAt = 0;
+let agyAuth = null;
+let agyAuthAt = 0;
+let agyAuthProbe = null;
+
+export function refreshAgyAuth({ force = false } = {}) {
+  if (!useAgy()) return;
+  if (agyAuthProbe) return agyAuthProbe;
+  if (!force && Date.now() - agyAuthAt < STATUS_TTL_MS) return;
+  agyAuthProbe = probeAgyAuth().then(result => {
+    agyAuth = result;
+    agyAuthAt = Date.now();
+    statusCache = null;
+  }).finally(() => { agyAuthProbe = null; });
+  return agyAuthProbe;
+}
 
 /** Olvidar el estado en caché (p. ej. tras instalar Antigravity o Gemini CLI) */
 export function invalidateProvidersStatus() {
+  agyAuthAt = 0;
+  agyCatalogAt = 0;
   statusCache = null;
 }
 
 export function getProvidersStatus() {
+  refreshAgyAuth();
   if (statusCache && Date.now() - statusAt < STATUS_TTL_MS) return statusCache;
   let codex = false;
   try {
@@ -281,7 +304,7 @@ export function getProvidersStatus() {
     codex = false;
   }
   const gemini = useAgy()
-    ? fs.existsSync(path.join(os.homedir(), '.gemini', 'antigravity-cli', 'antigravity-oauth-token'))
+    ? agyAuth
     : fs.existsSync(path.join(os.homedir(), '.gemini', 'oauth_creds.json'));
   statusCache = {
     codex: { loggedIn: codex },
@@ -296,6 +319,6 @@ export function getProvidersStatus() {
 // --------------------------------------------------------------------------
 export function executeWithProvider(provider, options) {
   if (provider === 'codex') return executeCodexTask(options);
-  if (provider === 'gemini') return useAgy() ? executeAgyTask(options) : executeGeminiTask(options);
+  if (provider === 'gemini') return (useAgy() || options.model?.startsWith('agy:')) ? executeAgyTask(options) : executeGeminiTask(options);
   return executeTask(options);
 }

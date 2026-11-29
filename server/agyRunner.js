@@ -1,4 +1,5 @@
 import { spawn } from 'child_process';
+import { createInterface } from 'node:readline';
 import path from 'path';
 import os from 'os';
 import fs from 'fs';
@@ -17,9 +18,43 @@ export function hasAgy() {
   return !!agyBinaryPath();
 }
 
+// session/list comprueba la sesión OAuth sin lanzar un turno ni consumir cuota.
+export function probeAgyAuth(binary = getAgyBinary()) {
+  return new Promise(resolve => {
+    const child = spawn(binary, ['acp'], { stdio: ['pipe', 'pipe', 'ignore'], windowsHide: true });
+    const lines = createInterface({ input: child.stdout });
+    let finished = false;
+    const complete = (value) => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timer);
+      lines.close();
+      child.kill();
+      resolve(value);
+    };
+    const send = (id, method, params) => child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n');
+    const timer = setTimeout(() => complete(null), 5000);
+    child.once('error', () => complete(null));
+    child.once('close', () => complete(null));
+    child.stdin.on('error', () => complete(null));
+    lines.on('line', line => {
+      let response;
+      try { response = JSON.parse(line); } catch { return; }
+      if (response.id === 1) {
+        if (!response.result) return complete(null);
+        send(2, 'session/list', { cwd: os.tmpdir() });
+      }
+      if (response.id === 2) {
+        complete(response.result ? true : /authentication required/i.test(response.error?.message || '') ? false : null);
+      }
+    });
+    send(1, 'initialize', { protocolVersion: 1, clientCapabilities: {} });
+  });
+}
+
 // Antigravity solo distingue entre aprobar todo o denegar (sin terminal) lo que pide aprobación
 const SKIP_PERMISSION_MODES = new Set(['auto', 'bypassPermissions']);
-const AGY_EFFORTS = new Set(['low', 'medium', 'high']);
+const AGY_EFFORTS = new Set(['low', 'medium', 'high', 'xhigh', 'max']);
 
 /**
  * Herramientas de Antigravity -> nombre e input al estilo de Claude Code, para que la web las pinte igual
@@ -78,7 +113,8 @@ export function executeAgyTask({
   }
 
   const args = ['-p', prompt, '--output-format', 'stream-json', '--print-timeout', '60m'];
-  if (model) args.push('--model', model);
+  if (model) args.push('--model', model.replace(/^agy:/, ''));
+  if (permissionMode === 'plan') args.push('--mode', 'plan');
   if (effort && AGY_EFFORTS.has(effort)) args.push('--effort', effort);
   if (sessionId) args.push('--conversation', sessionId);
   if (SKIP_PERMISSION_MODES.has(permissionMode) && !restricted) args.push('--dangerously-skip-permissions');
@@ -187,7 +223,7 @@ export function executeAgyTask({
         text: accumulatedText,
         stderr: accumulatedStderr,
         message: /authentication required/i.test(accumulatedStderr + (failure || ''))
-          ? 'Gemini no está conectado en el servidor: inicia sesión con tu cuenta de Google ejecutando `agy` en una terminal.'
+          ? 'Gemini no está conectado en el servidor: ejecuta `agy acp --login` por SSH con el usuario que ejecuta BlueChat.'
           : failure || String(accumulatedStderr).replace(/\x1b\[[0-9;]*m/g, '').trim().split('\n').slice(-6).join('\n') || `Gemini finalizó con código ${code}`
       });
     }

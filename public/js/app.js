@@ -2150,6 +2150,14 @@ function handleWsMessage(data) {
       showToast(`${data.created ? 'Proyecto creado' : 'Conversación movida'}: ${data.name || data.workspace}`);
       break;
 
+    case 'tool_install':
+      if (keyModal?.style.display === 'flex' && currentUser?.role === 'admin') {
+        if (data.status === 'installing' && data.progress > 0) break;
+        loadServerTools();
+        if (data.status === 'done') loadInitialStatus();
+      }
+      break;
+
     case 'models_updated':
       applyModelsList(data.models, data.defaultModel);
       break;
@@ -2370,9 +2378,74 @@ async function createNewFolder() {
 const SVG_EYE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>`;
 const SVG_EYE_OFF = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>`;
 
+async function loadServerTools({ refresh = false } = {}) {
+  const section = document.getElementById('server-tools');
+  section.hidden = currentUser?.role !== 'admin';
+  if (section.hidden) return;
+  const status = document.getElementById('server-tools-status');
+  const list = document.getElementById('server-tools-list');
+  const refreshButton = document.getElementById('btn-refresh-server-tools');
+  try {
+    if (refresh) {
+      refreshButton.disabled = true;
+      status.textContent = 'Comprobando conexiones…';
+      const response = await authFetch('/api/tools/status', { method: 'POST' });
+      if (!response.ok) throw new Error();
+      const data = await response.json();
+      providersStatus = data.providers;
+      applyModelsList(data.models, data.defaultModel);
+    }
+
+    const response = await authFetch('/api/tools');
+    if (!response.ok) throw new Error();
+    const { tools } = await response.json();
+    list.replaceChildren(...tools.map(tool => {
+      const item = document.createElement('li');
+      const label = document.createElement('strong');
+      label.textContent = tool.version ? `${tool.label} ${tool.version}` : tool.label;
+      const action = document.createElement('button');
+      action.type = 'button';
+      action.className = 'btn-text';
+      action.textContent = tool.installing ? 'Instalando…' : tool.installed ? 'Actualizar' : 'Instalar';
+      action.disabled = tool.installing;
+      item.append(label, ' ', action);
+      if (tool.loginCommand) {
+        const login = document.createElement('code');
+        login.textContent = tool.loginCommand;
+        item.append(document.createElement('br'), login);
+      }
+      if (tool.installed && tool.id === 'agy' && providersStatus.gemini?.backend === 'antigravity') {
+        const connected = providersStatus.gemini.loggedIn;
+        item.append(connected === true ? ' · conectado' : connected === false ? ' · sin conectar' : ' · conexión sin verificar');
+      }
+      if (tool.error) item.append(document.createElement('br'), tool.error);
+      action.addEventListener('click', async () => {
+        action.disabled = true;
+        try {
+          const request = await authFetch(`/api/tools/${encodeURIComponent(tool.id)}/install`, { method: 'POST' });
+          if (!request.ok) throw new Error();
+          await loadServerTools();
+        } catch {
+          status.textContent = 'No se pudo iniciar la instalación.';
+          action.disabled = false;
+        }
+      });
+      return item;
+    }));
+    status.textContent = '';
+  } catch {
+    status.textContent = 'No se pudo obtener el estado de las herramientas.';
+  } finally {
+    if (refresh) refreshButton.disabled = false;
+  }
+}
+
+document.getElementById('btn-refresh-server-tools').addEventListener('click', () => loadServerTools({ refresh: true }));
+
 function openKeyModal() {
   if (!keyModal) return;
   keyModal.style.display = 'flex';
+  loadServerTools();
 
   if (clientApiKeyInput) {
     clientApiKeyInput.value = clientApiKey;

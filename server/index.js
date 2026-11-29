@@ -75,7 +75,7 @@ import {
 } from './modelsManager.js';
 
 import { refreshPricing, getPricingInfo } from './pricingManager.js';
-import { PROVIDERS, providerOf, getProviderModels, getProvidersStatus, invalidateProvidersStatus, executeWithProvider, setGeminiBackend, waitForCodexCatalog, onCodexCatalogUpdated } from './providers.js';
+import { PROVIDERS, providerOf, getGeminiBackend, refreshAgyAuth, refreshAgyCatalog, getProviderModels, getProvidersStatus, invalidateProvidersStatus, executeWithProvider, setGeminiBackend, waitForCodexCatalog, onCodexCatalogUpdated } from './providers.js';
 import {
   summarizeResultCost,
   recordUsage,
@@ -549,7 +549,7 @@ app.delete('/api/users/:username', requireAuth, requireAdmin, (req, res) => {
 // Application Endpoints (Protected by Auth)
 // --------------------------------------------------------------------------
 app.get('/api/status', requireAuth, async (req, res) => {
-  await waitForCodexCatalog();
+  await Promise.all([waitForCodexCatalog(), refreshAgyAuth(), refreshAgyCatalog()]);
   const clientKey = req.headers['x-claude-api-key'] || req.query.apiKey || null;
   const appMode = getAppMode();
   const auth = getClaudeAuthStatus(clientKey);
@@ -568,7 +568,8 @@ app.get('/api/status', requireAuth, async (req, res) => {
 
 // Herramientas de IA opcionales (Claude Code, Codex, Gemini CLI, Antigravity): se instalan desde Ajustes
 app.get('/api/tools', requireAuth, (req, res) => {
-  res.json({ tools: listTools(), canManage: req.user.role === 'admin' });
+  const canManage = req.user.role === 'admin';
+  res.json({ tools: listTools({ includeLoginCommands: canManage }), canManage });
 });
 
 app.post('/api/tools/:id/install', requireAuth, requireAdmin, (req, res) => {
@@ -586,6 +587,12 @@ app.delete('/api/tools/:id', requireAuth, requireAdmin, (req, res) => {
   } catch (err) {
     res.status(400).json({ success: false, error: err.message });
   }
+});
+
+app.post('/api/tools/status', requireAuth, requireAdmin, async (_req, res) => {
+  invalidateProvidersStatus();
+  await Promise.all([refreshAgyAuth({ force: true }), refreshAgyCatalog()]);
+  res.json({ providers: getProvidersStatus(), models: catalog(getAvailableModels()), defaultModel: getDefaultModelId() });
 });
 
 // Catálogo completo: modelos de Claude (con su tarifa) + los de ChatGPT y Gemini
@@ -608,9 +615,10 @@ app.get('/api/models', requireAuth, async (req, res) => {
 });
 
 // Con qué CLI se usa Gemini: Antigravity o Gemini CLI
-app.post('/api/providers/gemini-backend', requireAuth, requireAdmin, (req, res) => {
+app.post('/api/providers/gemini-backend', requireAuth, requireAdmin, async (req, res) => {
   try {
     setGeminiBackend(req.body?.backend);
+    await Promise.all([refreshAgyAuth(), refreshAgyCatalog()]);
     res.json({
       success: true,
       providers: getProvidersStatus(),
@@ -980,9 +988,9 @@ function startTurn(user, params) {
   const providerName = PROVIDERS[provider].name;
 
   // La herramienta del proveedor es opcional (se instala desde Ajustes): avisar en vez de fallar al lanzarla
-  const neededTool = provider === 'gemini' && getProvidersStatus().gemini?.backend === 'agy' ? null : provider;
+  const neededTool = provider === 'gemini' && (getGeminiBackend() === 'antigravity' || modelId.startsWith('agy:')) ? 'agy' : provider;
   if (neededTool && TOOL_IDS.includes(neededTool) && !toolAvailable(neededTool)) {
-    const message = `${toolLabel(neededTool)} no está instalado en el servidor. Instálalo desde Ajustes → Cuentas del servidor para usar ${providerName}.`;
+    const message = `${toolLabel(neededTool)} no está instalado en el servidor. Instálalo desde Cuenta → Clave y modo para usar ${providerName}.`;
     sendToUser(owner, { type: 'task_error', sessionId: sessionId || null, message: { role: 'assistant', status: 'error', error: message }, error: { message } });
     return;
   }

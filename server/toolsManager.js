@@ -185,7 +185,22 @@ const report = (id, patch) => {
   notify({ type: 'tool_install', id, ...next });
 };
 
-export function listTools() {
+const LOGIN_ARGS = {
+  claude: 'auth login',
+  codex: 'login --device-auth',
+  agy: 'acp --login'
+};
+
+function toolLoginCommand(id, binary) {
+  const args = LOGIN_ARGS[id];
+  if (!args || !binary) return null;
+  const command = isWin
+    ? `& '${binary.replaceAll("'", "''")}'`
+    : `'${binary.replaceAll("'", "'\"'\"'")}'`;
+  return `${command} ${args}`;
+}
+
+export function listTools({ includeLoginCommands = false } = {}) {
   return TOOL_IDS.map((id) => {
     const spec = SPECS[id];
     const job = installs.get(id);
@@ -196,7 +211,7 @@ export function listTools() {
     };
     if (spec.installer) {
       const bin = agyBinaryPath();
-      return { id, label: spec.label, sizeMB: spec.sizeMB, installed: !!bin, source: bin ? 'system' : null, version: null, ...progressInfo };
+      return { id, label: spec.label, sizeMB: spec.sizeMB, installed: !!bin, source: bin ? 'system' : null, version: job?.version || null, ...(includeLoginCommands ? { loginCommand: toolLoginCommand(id, bin) } : {}), ...progressInfo };
     }
     const manifest = readManifest(id);
     const app = appToolBinary(id);
@@ -209,6 +224,7 @@ export function listTools() {
       installed: !!(app || bundled || system),
       source: app ? 'app' : bundled ? 'bundled' : system ? 'system' : null,
       version: app ? manifest.version : null,
+      ...(includeLoginCommands ? { loginCommand: toolLoginCommand(id, app || bundled || system) } : {}),
       ...progressInfo
     };
   });
@@ -342,8 +358,10 @@ async function runOfficialInstaller(id, spec) {
         else reject(new Error(`El instalador terminó con error (${code}): ${output.trim().split(/\r?\n/).slice(-3).join(' ')}`));
       });
     });
-    if (!agyBinaryPath()) throw new Error('El instalador terminó, pero no se encuentra el ejecutable');
-    report(id, { status: 'done', progress: 100 });
+    const bin = agyBinaryPath();
+    if (!bin) throw new Error('El instalador terminó, pero no se encuentra el ejecutable');
+    const version = execFileSync(bin, ['--version'], { encoding: 'utf8', timeout: 5000 }).trim();
+    report(id, { status: 'done', progress: 100, version });
   } finally {
     fs.rmSync(staging, { recursive: true, force: true });
   }

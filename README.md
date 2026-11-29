@@ -17,6 +17,8 @@ cp .env.example .env
 
 Configura `BLUECHAT_USER` y `BLUECHAT_PASSWORD` en `.env`, ejecuta `pnpm start` y abre `http://localhost:5050`. Las opciones del servidor están en [.env.example](.env.example).
 
+Como administrador, abre **Cuenta → Clave y modo** para instalar o actualizar los CLI. El panel muestra el comando para iniciar sesión en el servidor y permite comprobar la conexión.
+
 ## En el móvil
 
 Puedes instalar la web desde el menú del navegador o conectar la app de Android a la dirección de tu servidor. Con **BlueChat Connect** puedes vincular el móvil por QR e iniciar sesión con Google. Para activarlo, configura el origen HTTPS y el cliente OAuth en [.env.example](.env.example).
