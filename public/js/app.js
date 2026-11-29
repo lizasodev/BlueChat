@@ -4810,10 +4810,7 @@ function setupShell() {
       sessionsList.scrollTop = 0;
     }
     else if (action === 'personalize') openPersonalizeModal();
-    else if (action === 'account') {
-      if (collapsed) setSidebarCollapsed(false);
-      setTimeout(() => document.getElementById('btn-sidebar-user-pill')?.click(), collapsed ? 260 : 0);
-    }
+    else if (action === 'account') document.getElementById('btn-sidebar-user-pill')?.click();
   });
   // La inicial o la foto del usuario también en la columna de iconos
   const railAvatar = document.getElementById('rail-avatar');

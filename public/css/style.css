@@ -5382,3 +5382,30 @@ kbd {
   border-left: 1px solid var(--border);
   border-radius: 0 10px 10px 0;
 }
+
+/* --------------------------------------------------------------------------
+   Aspecto 2.4.2: la cuenta solo en la columna de iconos (escritorio)
+   -------------------------------------------------------------------------- */
+@media (min-width: 769px) {
+  .sidebar-bottom {
+    height: 0;
+    padding: 0;
+    border: none;
+    overflow: visible;
+  }
+
+  .sidebar-bottom .user-pill {
+    display: none;
+  }
+
+  /* El menú de la cuenta se abre junto al avatar de la columna, con la barra abierta o cerrada */
+  #menu-user {
+    position: fixed !important;
+    left: 64px !important;
+    right: auto !important;
+    top: auto !important;
+    bottom: 14px !important;
+    width: 260px;
+    max-height: calc(100vh - 28px) !important;
+  }
+}
