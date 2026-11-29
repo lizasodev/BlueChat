@@ -3071,6 +3071,14 @@ function appendCostFooter(row, cost) {
 function updateModelTrigger() {
   const info = getModelInfo(selectedModel);
   if (currentModelName) currentModelName.textContent = shortModelName(info.name || selectedModel);
+  // Icono del proveedor del modelo elegido (Claude, ChatGPT, Gemini…)
+  const modelIcon = document.getElementById('current-model-icon');
+  if (modelIcon) {
+    const provider = info?.provider || 'claude';
+    const icon = { claude: 'claude', codex: 'openai', gemini: 'gemini' }[provider] || 'spark';
+    modelIcon.querySelector('use')?.setAttribute('href', `#i-${icon}`);
+    btnModelTrigger?.setAttribute('data-provider', provider);
+  }
   if (currentModelTag) {
     currentModelTag.textContent = modelSupportsEffort(selectedModel) ? effortLabel(effectiveEffort() || 'auto') : '';
   }
@@ -3556,7 +3564,19 @@ function openModelPicker() {
         `<button type="button" class="mp2-eff${o.value === current ? ' on' : ''}" data-effort="${o.value}" title="${escapeHtml(o.desc)}"><span>${o.label}</span>${o.value === current ? '<svg class="mp2-check"><use href="#i-check"/></svg>' : ''}</button>`).join('');
   };
 
-  const draw = () => { drawRail(); drawEngine(); drawList(); drawEffort(); place(); };
+  // Modo de ejecución, junto al razonamiento: todo se elige desde el mismo selector
+  const drawMode = () => {
+    const allowed = currentUser?.allowedModes;
+    const current = permissionMode ? permissionMode.value : 'auto';
+    const modes = ['auto', 'acceptEdits', 'manual', 'plan'].filter(v => !Array.isArray(allowed) || !allowed.length || allowed.includes(v));
+    const desc = { auto: 'De principio a fin, sin preguntar', acceptEdits: 'Edita solo; pide permiso para comandos', manual: 'Confirma cada acción', plan: 'Propone un plan antes de tocar nada' };
+    effort.insertAdjacentHTML('beforeend', `<div class="mp2-eff-head mp2-mode-head"><span>Modo</span></div>` + modes.map(v => {
+      const info = EXECUTION_MODES[v];
+      return `<button type="button" class="mp2-eff mp2-mode${v === current ? ' on' : ''}" data-mode="${v}" title="${escapeHtml(desc[v])}"><span class="mp2-mode-ic">${info.icon}</span><span>${escapeHtml(info.label)}</span>${v === current ? '<svg class="mp2-check"><use href="#i-check"/></svg>' : ''}</button>`;
+    }).join(''));
+  };
+
+  const draw = () => { drawRail(); drawEngine(); drawList(); drawEffort(); drawMode(); place(); };
 
   const place = () => {
     if (mobileQuery.matches) { panel.style.left = panel.style.top = ''; return; }
@@ -3572,18 +3592,19 @@ function openModelPicker() {
   root.addEventListener('click', async (e) => {
     if (e.target === root) { closeModelPicker(); return; }
     e.stopPropagation();
-    const t = e.target.closest('[data-tab],[data-fav],[data-effort],[data-backend],[data-act],.mp2-row');
+    const t = e.target.closest('[data-tab],[data-fav],[data-effort],[data-mode],[data-backend],[data-act],.mp2-row');
     if (!t) return;
     if (t.dataset.tab) { tab = t.dataset.tab; writePref(MP_TAB_KEY, tab); search.value = ''; active = -1; draw(); if (!mobileQuery.matches) search.focus(); }
     else if (t.dataset.fav) { mpToggleFavorite(t.dataset.fav); drawList(); }
-    else if (t.dataset.effort) { selectedEffort = t.dataset.effort; writePref('bluechat_effort', selectedEffort); renderEffortOptions(); updateModelTrigger(); drawEffort(); }
+    else if (t.dataset.effort) { selectedEffort = t.dataset.effort; writePref('bluechat_effort', selectedEffort); renderEffortOptions(); updateModelTrigger(); drawEffort(); drawMode(); }
+    else if (t.dataset.mode) { setPermissionMode(t.dataset.mode, null, EXECUTION_MODES[t.dataset.mode]?.label); drawEffort(); drawMode(); }
     else if (t.dataset.backend) { if (providersStatus.gemini?.backend !== t.dataset.backend) { await setGeminiBackend(t.dataset.backend); draw(); } }
     else if (t.dataset.act === 'add') { closeModelPicker(); openCustomModelModal(); }
     else if (t.dataset.act === 'sync') { closeModelPicker(); handleSyncModels(); }
     else if (t.classList.contains('mp2-row')) {
       const m = availableModelsList.find(x => x.id === t.dataset.id);
       // Se queda abierto para poder ajustar el razonamiento; se cierra fuera o con Esc
-      if (m && mpChoose(m)) { drawList(); drawEffort(); }
+      if (m && mpChoose(m)) { drawList(); drawEffort(); drawMode(); }
     }
   });
   search.addEventListener('input', () => { active = search.value.trim() ? 0 : -1; drawRail(); drawEngine(); drawList(); });

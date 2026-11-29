@@ -467,9 +467,18 @@
 
               <!-- Selector de modelo + esfuerzo -->
               <div class="custom-dropdown" id="dropdown-model">
-                <button type="button" class="chip-btn model-selector-btn" id="btn-model-trigger" aria-haspopup="listbox" aria-expanded="false" title="Modelo y esfuerzo">
-                  <span class="model-name-text" id="current-model-name">Opus 5.5</span>
-                  <span class="model-effort-text" id="current-model-tag">Auto</span>
+                <button type="button" class="chip-btn model-selector-btn" id="btn-model-trigger" aria-haspopup="listbox" aria-expanded="false" title="Modelo, razonamiento y modo">
+                  <span class="model-trigger-icon"><svg id="current-model-icon"><use href="#i-claude"/></svg></span>
+                  <span class="model-trigger-text">
+                    <span class="model-name-text" id="current-model-name">Opus 5.5</span>
+                    <span class="model-trigger-meta">
+                      <span class="model-effort-text" id="current-model-tag">Auto</span>
+                      <span class="model-trigger-dot" aria-hidden="true"></span>
+                      <span class="mode-icon-current" id="current-mode-icon"></span>
+                      <span class="mode-label-text" id="current-mode-label">Autónomo</span>
+                    </span>
+                  </span>
+                  <svg class="chevron-icon"><use href="#i-chevron-down"/></svg>
                 </button>
 
                 <div class="dropdown-menu model-menu" id="menu-model-options" role="listbox">
@@ -500,11 +509,7 @@
               </div>
 
               <!-- Modo de ejecución -->
-              <div class="custom-dropdown" id="dropdown-mode">
-                <button type="button" class="chip-btn mode-trigger-btn" id="btn-mode-trigger" aria-haspopup="listbox" aria-expanded="false" title="Modo de ejecución">
-                  <span class="mode-icon-current" id="current-mode-icon"></span>
-                  <span class="mode-label-text" id="current-mode-label">Autónomo</span>
-                </button>
+              <div class="custom-dropdown" id="dropdown-mode" hidden>
 
                 <div class="dropdown-menu mode-menu" id="menu-mode-options" role="listbox">
                   <div class="dropdown-section-header">Modo de ejecución</div>
@@ -547,7 +552,7 @@
             </div>
           </div>
 
-          <div class="provider-usage-chips" id="provider-usage-chips" aria-label="Uso por IA">
+          <div class="provider-usage-chips" id="provider-usage-chips" aria-label="Uso por IA" hidden>
             <button type="button" class="chip-btn plan-chip" id="plan-chip" title="Ver uso de Claude"><svg class="chip-icon"><use href="#i-claude"/></svg>Claude · uso</button>
             <button type="button" class="chip-btn" data-provider-usage="codex"><svg class="chip-icon"><use href="#i-openai"/></svg>ChatGPT · uso</button>
             <button type="button" class="chip-btn" data-provider-usage="gemini"><svg class="chip-icon"><use href="#i-gemini"/></svg>Gemini · uso</button>

@@ -4515,3 +4515,213 @@ kbd {
   background: color-mix(in srgb, var(--accent) 10%, transparent);
   color: var(--text);
 }
+
+/* --------------------------------------------------------------------------
+   Aspecto 2.2: selector único (modelo + razonamiento + modo), cuadro de texto
+   con borde luminoso y detalles más cuidados
+   -------------------------------------------------------------------------- */
+
+/* Selector de modelo: icono del proveedor, nombre y, debajo, razonamiento · modo */
+.composer-toolbar .model-selector-btn {
+  gap: 9px;
+  max-width: 280px;
+  padding: 4px 10px 4px 4px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  transition: border-color .15s, box-shadow .15s, background-color .15s;
+}
+
+.composer-toolbar .model-selector-btn:hover,
+.composer-toolbar .model-selector-btn[aria-expanded="true"] {
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
+  background: var(--surface);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 10%, transparent), var(--shadow-sm);
+}
+
+.model-trigger-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.model-trigger-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.model-selector-btn[data-provider="claude"] .model-trigger-icon { background: color-mix(in srgb, #D97757 12%, var(--surface)); border-color: color-mix(in srgb, #D97757 25%, var(--border)); }
+.model-selector-btn[data-provider="codex"] .model-trigger-icon { background: color-mix(in srgb, var(--text) 6%, var(--surface)); color: var(--text); }
+.model-selector-btn[data-provider="gemini"] .model-trigger-icon { background: color-mix(in srgb, #4F8BFF 12%, var(--surface)); border-color: color-mix(in srgb, #4F8BFF 25%, var(--border)); color: #4F8BFF; }
+
+.model-trigger-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  line-height: 1.15;
+}
+
+.model-selector-btn .model-name-text {
+  font-size: 0.86rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.model-trigger-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.model-trigger-meta .model-effort-text,
+.model-trigger-meta .mode-label-text {
+  color: var(--muted);
+}
+
+.model-trigger-meta .model-effort-text:empty + .model-trigger-dot {
+  display: none;
+}
+
+.model-trigger-dot {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: .6;
+}
+
+.model-trigger-meta .mode-icon-current {
+  display: inline-flex;
+  color: var(--accent);
+}
+
+.model-trigger-meta .mode-icon-current svg {
+  width: 11px;
+  height: 11px;
+}
+
+.model-selector-btn .chevron-icon {
+  margin-left: 2px;
+}
+
+/* Carpeta y estilo: pastillas discretas */
+.composer-toolbar .toolbar-left .chip-btn {
+  border-radius: 10px;
+  padding: 6px 10px;
+}
+
+/* Modo dentro del selector de modelo */
+.mp2-mode-head {
+  margin-top: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.mp2-mode {
+  justify-content: flex-start;
+  gap: 8px;
+}
+
+.mp2-mode .mp2-check {
+  margin-left: auto;
+}
+
+.mp2-mode-ic {
+  display: inline-flex;
+  color: var(--muted);
+}
+
+.mp2-mode.on .mp2-mode-ic {
+  color: var(--accent);
+}
+
+.mp2-mode-ic svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* Cuadro de texto: borde luminoso en degradado al escribir */
+.input-card {
+  border: 1px solid var(--border);
+  background:
+    linear-gradient(var(--surface), var(--surface)) padding-box,
+    linear-gradient(var(--border), var(--border)) border-box;
+}
+
+.input-card:focus-within {
+  border-color: transparent;
+  background:
+    linear-gradient(var(--surface), var(--surface)) padding-box,
+    linear-gradient(120deg, var(--accent), #22B5E8 45%, color-mix(in srgb, var(--accent) 30%, var(--border)) 80%) border-box;
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 8%, transparent), 0 18px 44px -16px color-mix(in srgb, var(--accent) 45%, rgb(6 26 58 / .3));
+}
+
+#prompt-input::placeholder {
+  color: color-mix(in srgb, var(--muted) 85%, transparent);
+}
+
+/* Saludo: el nombre en el color de la marca */
+.empty-greeting {
+  font-size: 2.4rem;
+}
+
+/* Conversación: los mensajes del usuario con un toque de la marca */
+.msg-row.user .msg-bubble {
+  background: color-mix(in srgb, var(--accent) 9%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--accent) 16%, var(--border));
+}
+
+/* Barra lateral: conversación activa con fondo de la marca */
+.session-item.active {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+.session-item:hover {
+  background: color-mix(in srgb, var(--accent) 6%, var(--hover));
+}
+
+/* Desplegables y selector con sombra más profunda y bordes suaves */
+.dropdown-menu,
+.mp2 {
+  border-radius: 16px;
+  box-shadow: 0 2px 6px rgb(9 9 11 / .06), 0 24px 60px -20px rgb(6 26 58 / .35);
+}
+
+.provider-usage-chips[hidden] {
+  display: none !important;
+}
+
+.mp2 {
+  grid-template-columns: 52px minmax(0, 1fr) 196px;
+  width: min(660px, calc(100vw - 16px));
+  height: min(480px, calc(100vh - 16px));
+}
+
+.mp2-eff {
+  min-height: 30px;
+  padding: 5px 9px;
+  font-size: 0.84rem;
+}
+
+.mp2-eff.on {
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+  color: var(--text);
+  font-weight: 500;
+}
+
+.mp2-eff .mp2-check {
+  color: var(--accent);
+}
+
+.mp2-row.selected {
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
