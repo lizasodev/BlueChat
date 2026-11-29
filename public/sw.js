@@ -1,6 +1,6 @@
 // Service worker de BlueChat: hace la web instalable como app, la abre aunque no haya red
 // (con aviso de «sin conexión») y muestra las notificaciones push del servidor.
-const CACHE = 'bluechat-v18';
+const CACHE = 'bluechat-v19';
 const SHELL = [
   '/',
   '/css/style.css',

@@ -254,11 +254,12 @@ kbd {
 /* Lado izquierdo: degradado de malla azul con manchas que se mueven despacio */
 .login-hero {
   position: relative;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   justify-content: center;
   overflow: hidden;
-  padding: 56px;
+  padding: clamp(32px, 5vw, 56px);
   color: #fff;
   background: linear-gradient(160deg, #0B2E66 0%, #061A3A 55%, #030D1F 100%);
 }
@@ -526,7 +527,7 @@ kbd {
   color: var(--subtle);
 }
 
-@media (max-width: 960px) {
+@media (max-width: 768px) {
   .login-container {
     grid-template-columns: 1fr;
   }
