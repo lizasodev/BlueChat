@@ -57,12 +57,14 @@ import com.google.zxing.integration.android.IntentIntegrator;
 import com.google.zxing.integration.android.IntentResult;
 
 /**
- * App de Android de BlueChat: pide la dirección del servidor la primera vez, comprueba que es
- * un BlueChat y abre la web a pantalla completa. Cada instalación se conecta a su propio servidor.
+ * App de Android de BlueChat: abre directamente el servidor de BlueChat (bluechat.zer0dev.es) a
+ * pantalla completa, sin pedir la dirección. Desde la web se puede cambiar a otro servidor.
  */
 public class MainActivity extends Activity {
     private static final String PREFS = "bluechat";
     private static final String KEY_SERVER = "server_url";
+    /** Servidor al que se conecta la app sin preguntar */
+    private static final String DEFAULT_SERVER = "https://bluechat.zer0dev.es";
     private static final int FILE_REQUEST = 1;
 
     private final ExecutorService io = Executors.newSingleThreadExecutor();
@@ -83,9 +85,9 @@ public class MainActivity extends Activity {
         applySystemInsets(root);
         setContentView(root);
 
-        serverUrl = prefs().getString(KEY_SERVER, null);
-        if (serverUrl == null) showSetup(null);
-        else showWeb();
+        // Sin dirección guardada se usa la de BlueChat directamente, sin pantalla de configuración
+        serverUrl = prefs().getString(KEY_SERVER, DEFAULT_SERVER);
+        showWeb();
         // ¿Se acaba de actualizar (novedades) o falló la última actualización?
         Updater.onAppStart(this);
     }
