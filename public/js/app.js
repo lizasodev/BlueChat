@@ -351,6 +351,113 @@ function showApp() {
   initApp();
 }
 
+const connectGoogle = document.getElementById('connect-google');
+const connectStatus = document.getElementById('connect-status');
+const connectLaunch = document.getElementById('connect-launch');
+const connectInstructions = document.getElementById('connect-instructions');
+const connectPhone = document.getElementById('btn-connect-phone');
+const connectDialog = document.getElementById('connect-dialog');
+const connectQr = document.getElementById('connect-qr');
+let connectAttempt;
+let connectOrigin;
+
+fetch('/api/connect/status', { cache: 'no-store' })
+  .then(res => res.json())
+  .then(({ google, origin }) => {
+    connectOrigin = origin;
+    connectPhone.hidden = !origin;
+    document.getElementById('connect-login').hidden = !google || origin !== location.origin;
+  })
+  .catch(() => {});
+
+function postConnect(action, payload = {}) {
+  return fetch('/api/connect/' + action, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+}
+
+connectGoogle.addEventListener('click', async () => {
+  connectAttempt = null;
+  connectGoogle.disabled = true;
+  connectInstructions.hidden = true;
+  connectStatus.textContent = '';
+  try {
+    const response = await postConnect('start');
+    if (!response.ok) throw new Error();
+    const attempt = await response.json();
+    connectAttempt = attempt;
+    document.getElementById('connect-code').value = attempt.code;
+    connectLaunch.href = '/api/connect/google?id=' + encodeURIComponent(attempt.id);
+    if (window.BlueChatAndroid) connectLaunch.target = '_self';
+    connectInstructions.hidden = false;
+    connectGoogle.textContent = 'Generar otro código';
+    connectLaunch.focus();
+  } catch {
+    connectStatus.textContent = 'No se pudo iniciar la verificación. Inténtalo otra vez.';
+  } finally {
+    connectGoogle.disabled = false;
+  }
+});
+
+connectLaunch.addEventListener('click', async event => {
+  const attempt = connectAttempt;
+  if (!attempt || attempt.waiting) {
+    event.preventDefault();
+    return;
+  }
+  attempt.waiting = true;
+  connectStatus.textContent = 'Esperando la verificación de Google…';
+  try {
+    while (connectAttempt === attempt) {
+      await new Promise(resolve => setTimeout(resolve, 2000));
+      if (connectAttempt !== attempt) return;
+      const response = await postConnect('complete', { id: attempt.id, secret: attempt.secret });
+      if (response.status === 202) continue;
+      if (!response.ok) throw new Error();
+      const data = await response.json();
+      if (connectAttempt !== attempt || authToken) return;
+      authToken = data.token;
+      setCurrentUsername(data.username);
+      localStorage.setItem('bluechat_token', authToken);
+      connectInstructions.hidden = true;
+      connectStatus.textContent = '';
+      connectGoogle.textContent = 'Continuar con Google';
+      showApp();
+      return;
+    }
+  } catch {
+    if (connectAttempt !== attempt) return;
+    connectInstructions.hidden = true;
+    connectStatus.textContent = 'La verificación terminó sin una sesión. Genera otro código para volver a intentarlo.';
+  }
+});
+
+connectPhone.addEventListener('click', async () => {
+  const status = document.getElementById('connect-qr-status');
+  status.textContent = 'Cargando QR…';
+  document.getElementById('connect-server-url').textContent = connectOrigin;
+  connectDialog.showModal();
+  try {
+    const response = await fetch('/api/connect/qr', { headers: { Authorization: 'Bearer ' + authToken } });
+    if (!response.ok) throw new Error();
+    const blob = await response.blob();
+    if (!connectDialog.open) return;
+    connectQr.src = URL.createObjectURL(blob);
+    connectQr.hidden = false;
+    status.textContent = '';
+  } catch {
+    status.textContent = 'No se pudo cargar el QR. Puedes introducir la dirección manualmente.';
+  }
+});
+
+connectDialog.addEventListener('close', () => {
+  if (connectQr.hasAttribute('src')) URL.revokeObjectURL(connectQr.src);
+  connectQr.removeAttribute('src');
+  connectQr.hidden = true;
+});
+
 loginForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   loginError.style.display = 'none';
@@ -1234,7 +1341,7 @@ function startStreamingAssistant() {
 
   row.innerHTML = `
     <div class="assistant-head">
-      <div class="claude-avatar-mini brand-logo"><svg><use href="#i-logo"/></svg></div>
+      <div class="claude-avatar-mini brand-logo"><img class="raptor-mark" src="/icon-192.png?v=5" alt=""></div>
       <span class="assistant-name">Blue</span>
     </div>
     <div class="msg-bubble">
@@ -1273,7 +1380,7 @@ function appendAssistantMsgStatic(msg) {
 
   row.innerHTML = `
     <div class="assistant-head">
-      <div class="claude-avatar-mini brand-logo"><svg><use href="#i-logo"/></svg></div>
+      <div class="claude-avatar-mini brand-logo"><img class="raptor-mark" src="/icon-192.png?v=5" alt=""></div>
       <span class="assistant-name">Blue</span>
     </div>
     <div class="msg-bubble">
@@ -1309,7 +1416,7 @@ function renderAssistantCard(htmlContent) {
   row.className = 'msg-row assistant';
   row.innerHTML = `
     <div class="assistant-head">
-      <div class="claude-avatar-mini brand-logo"><svg><use href="#i-logo"/></svg></div>
+      <div class="claude-avatar-mini brand-logo"><img class="raptor-mark" src="/icon-192.png?v=5" alt=""></div>
       <span class="assistant-name">Blue</span>
     </div>
     <div class="msg-bubble">
@@ -4411,6 +4518,7 @@ function applyCurrentUser(user) {
     if (shellReady) updateUserIdentity();
   }
   const admin = isAdminUser();
+  document.getElementById('project-access-note').hidden = admin || Boolean(user.roots?.length);
   // Lo que solo puede tocar el admin: usuarios, catálogo de modelos y reinicio del gasto
   const usersBtn = document.getElementById('btn-user-admin');
   if (usersBtn) usersBtn.hidden = !admin;
@@ -4567,7 +4675,7 @@ function renderUsersList() {
       <div class="user-row" data-username="${escapeHtml(u.username)}">
         <div class="user-row-main">
           <div class="user-row-name">
-            ${escapeHtml(u.username)}
+            ${escapeHtml(u.googleEmail || u.username)}
             <span class="user-role-chip${admin ? ' is-admin' : ''}">${admin ? 'Admin' : 'Usuario'}</span>
             ${u.mustChangePassword && !admin ? '<span class="user-role-chip">Contraseña temporal</span>' : ''}
           </div>
@@ -4621,7 +4729,7 @@ async function handleUsersListClick(e) {
 function showUserForm(user = null) {
   editingUser = user ? user.username : '';
   const isNew = !user;
-  document.getElementById('users-modal-title').textContent = isNew ? 'Nuevo usuario' : `Editar ${user.username}`;
+  document.getElementById('users-modal-title').textContent = isNew ? 'Nuevo usuario' : `Editar ${user.googleEmail || user.username}`;
   document.getElementById('users-list-view').hidden = true;
   const form = document.getElementById('user-form');
   form.hidden = false;

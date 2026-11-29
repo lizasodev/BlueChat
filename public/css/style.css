@@ -404,25 +404,11 @@ kbd {
   padding: 10px 10px 6px;
 }
 
-/* Logo propio: bloque monocromo con "Z0" (sigue al tema claro/oscuro) */
-.brand-mark,
-.claude-star-logo.brand-logo,
-.greeting-mark.brand-logo,
-.claude-avatar-mini.brand-logo {
-  color: var(--text);
-  --logo-ink: var(--bg);
-}
-
 .brand-mark {
   display: inline-flex;
   width: 22px;
   height: 22px;
   flex-shrink: 0;
-}
-
-.brand-mark svg {
-  width: 100%;
-  height: 100%;
 }
 
 .brand-text {
@@ -1109,17 +1095,8 @@ kbd {
   display: inline-flex;
 }
 
-.claude-avatar-mini svg {
-  width: 100%;
-  height: 100%;
-}
-
 .assistant-name {
   display: none;
-}
-
-.is-running .msg-row.assistant:last-child .claude-avatar-mini svg {
-  animation: logo-pulse 1.4s ease-in-out infinite;
 }
 
 .msg-row.assistant .msg-bubble {
@@ -3869,4 +3846,107 @@ kbd {
   .mp2-eff { width: auto; flex-shrink: 0; min-height: 32px; padding: 5px 12px; border: 1px solid var(--border); border-radius: 999px; gap: 6px; }
   .mp2-eff.on { background: var(--active); border-color: var(--border-strong); }
   .mp2-effort .mp2-empty { padding: 4px; }
+}
+
+.raptor-mark {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.greeting-mark .raptor-mark {
+  width: 38px;
+  height: 38px;
+}
+
+.is-running .msg-row.assistant:last-child .raptor-mark {
+  animation: logo-pulse 1.4s ease-in-out infinite;
+}
+
+.connect-login {
+  margin-bottom: 20px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.connect-instructions {
+  margin-top: 14px;
+}
+
+.connect-code {
+  display: block;
+  font: 600 1.5rem monospace;
+  letter-spacing: .22em;
+  margin: 8px 0 14px;
+}
+
+.connect-launch {
+  display: block;
+  text-decoration: none;
+}
+
+.connect-dialog {
+  margin: auto;
+  padding: 24px;
+  max-width: min(400px, calc(100% - 32px));
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.connect-dialog::backdrop {
+  background: rgb(0 0 0 / 65%);
+}
+
+.connect-dialog p {
+  margin: 12px 0;
+}
+
+.connect-dialog img {
+  margin: 0 auto;
+  border-radius: 10px;
+}
+
+.project-access-note {
+  width: min(100%, 660px);
+  margin: 0 auto 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: var(--text-2);
+}
+
+@media (max-width: 768px) {
+  .top-nav {
+    min-height: calc(54px + var(--safe-top));
+    border-bottom: 1px solid var(--border);
+  }
+
+  .top-nav .icon-btn {
+    min-width: 42px;
+    min-height: 42px;
+  }
+
+  .sidebar {
+    width: min(88vw, 340px);
+    border-radius: 0 20px 20px 0;
+  }
+
+  .composer {
+    border-radius: 18px;
+  }
+}
+
+@media (max-width: 600px) {
+  .login-card {
+    border-radius: 24px;
+    padding: 28px 22px;
+  }
+
+  .connect-login .btn-login {
+    min-height: 48px;
+  }
 }

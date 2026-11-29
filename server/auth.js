@@ -135,6 +135,7 @@ function publicUser(username) {
   return {
     username,
     role: 'user',
+    googleEmail: u.googleEmail || undefined,
     mustChangePassword: !!u.mustChangePassword,
     roots: [...(u.roots || [])],
     allowedModes: [...(u.allowedModes || DEFAULT_USER_MODES)],
@@ -373,6 +374,25 @@ export function login(username, password, req) {
       ? 'Demasiados intentos fallidos. Vuelve a probar en 15 min.'
       : `Usuario o contraseña incorrectos${left <= 2 ? ` (te quedan ${left} intentos)` : ''}`
   };
+}
+
+export function loginWithGoogle({ sub, email }, req) {
+  let username = Object.keys(users).find(name => users[name].googleSub === sub);
+  if (!username) {
+    do {
+      username = 'google-' + crypto.randomBytes(8).toString('hex');
+    } while (isAdminName(username) || Object.hasOwn(users, username));
+    users[username] = {
+      googleSub: sub,
+      googleEmail: email,
+      roots: [],
+      allowedModes: ['plan'],
+      monthlyLimitUSD: 0,
+      createdAt: Date.now()
+    };
+    saveUsers();
+  }
+  return { token: createSessionToken(req, username), username };
 }
 
 export function changePassword(currentToken, currentPassword, newPassword) {

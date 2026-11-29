@@ -24,6 +24,7 @@ import { getIdentityAccount } from './identityAccount.js';
 import { getProviderUsage, summarizeProviderUsage } from './providerUsage.js';
 import { getPushPublicKey, addSubscription, removeSubscription, forgetUserPush, notifyUser } from './pushManager.js';
 
+import connectRouter from './connect.js';
 import { isRestricted, isPathAllowed, isModeAllowed, toolPathViolation } from './accessPolicy.js';
 import { DATA_DIR } from './paths.js';
 import { getGitChanges, getGitSummary } from './gitInfo.js';
@@ -216,6 +217,7 @@ app.post('/internal/action', express.json({ limit: '1mb' }), async (req, res) =>
 });
 
 app.use(express.json());
+app.use('/api/connect', connectRouter);
 // Cada instalación es su propia app: el nombre sale del .env de este servidor (APP_NAME) y la
 // app instalada solo habla con él. Nada de este servidor (claves, usuarios) va en el repositorio.
 const APP_NAME = (process.env.APP_NAME || 'BlueChat').trim().slice(0, 40) || 'BlueChat';

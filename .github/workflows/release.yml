@@ -221,6 +221,7 @@ jobs:
         env:
           APP_VERSION: ${{ needs.version.outputs.version }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ vars.ANDROID_KEY_ALIAS || 'bluechat' }}
         run: gradle -p packaging/android assembleRelease --no-daemon
       - name: Verificar la firma
         run: |

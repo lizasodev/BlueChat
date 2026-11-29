@@ -1,16 +1,17 @@
 // Service worker de BlueChat: hace la web instalable como app, la abre aunque no haya red
 // (con aviso de «sin conexión») y muestra las notificaciones push del servidor.
-const CACHE = 'bluechat-v14';
+const CACHE = 'bluechat-v15';
 const SHELL = [
   '/',
   '/css/style.css',
   '/js/app.js',
-  '/manifest.json?v=4',
-  '/favicon.svg?v=4',
-  '/icon.svg?v=4',
-  '/icon-192.png?v=4',
-  '/icon-512.png?v=4',
-  '/apple-touch-icon.png?v=4'
+  '/manifest.json?v=5',
+  '/favicon.svg?v=5',
+  '/icon.svg?v=5',
+  '/icon-192.png?v=5',
+  '/icon-512.png?v=5',
+  '/icon-maskable.png?v=5',
+  '/apple-touch-icon.png?v=5'
 ];
 
 self.addEventListener('install', (event) => {
@@ -64,8 +65,8 @@ self.addEventListener('push', (event) => {
       body: data.body || '',
       tag: data.tag,
       renotify: !!data.tag,
-      icon: '/icon-192.png?v=4',
-      badge: '/icon-192.png?v=4',
+      icon: '/icon-192.png?v=5',
+      badge: '/icon-192.png?v=5',
       data: { sessionId: data.sessionId || null }
     })
   );

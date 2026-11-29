@@ -34,6 +34,7 @@ import android.webkit.WebViewClient;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -44,12 +45,16 @@ import java.net.ConnectException;
 import java.net.HttpURLConnection;
 import java.net.SocketTimeoutException;
 import java.net.URL;
+import java.net.URI;
 import java.net.UnknownHostException;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 import javax.net.ssl.SSLException;
+
+import com.google.zxing.integration.android.IntentIntegrator;
+import com.google.zxing.integration.android.IntentResult;
 
 /**
  * App de Android de BlueChat: pide la dirección del servidor la primera vez, comprueba que es
@@ -68,6 +73,7 @@ public class MainActivity extends Activity {
     private View errorView;
     private ValueCallback<Uri[]> fileCallback;
     private String serverUrl;
+    private EditText serverInput;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -91,7 +97,7 @@ public class MainActivity extends Activity {
         destroyWebView();
         root.removeAllViews();
 
-        // Misma tarjeta que el login de la web: logo Z0, título, campo con etiqueta y botón oscuro
+        // Pantalla de conexión inicial
         LinearLayout column = new LinearLayout(this);
         column.setOrientation(LinearLayout.VERTICAL);
         column.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -99,26 +105,37 @@ public class MainActivity extends Activity {
         column.setBackground(card());
         column.setElevation(dp(6));
 
-        TextView logo = text("Z0", 22, R.color.bg);
-        logo.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
-        logo.setGravity(Gravity.CENTER);
-        logo.setBackground(rounded(R.color.text, dp(14), false));
-        column.addView(logo, new LinearLayout.LayoutParams(dp(56), dp(56)));
+        ImageView logo = new ImageView(this);
+        logo.setImageResource(R.drawable.bluechat_tile);
+        column.addView(logo, new LinearLayout.LayoutParams(dp(64), dp(64)));
 
-        TextView title = text("BlueChat", 28, R.color.text);
+        TextView title = text("BlueChat Connect", 28, R.color.text);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         title.setGravity(Gravity.CENTER);
         column.addView(title, matchWidth(dp(20)));
 
-        TextView intro = text("Introduce la dirección de tu servidor de BlueChat para acceder desde este dispositivo.", 14, R.color.muted);
+        TextView intro = text("Vincula este móvil con tu servidor para continuar con tus proyectos y conversaciones.", 14, R.color.muted);
         intro.setGravity(Gravity.CENTER);
         column.addView(intro, matchWidth(dp(8)));
 
-        TextView label = text("Servidor", 13, R.color.text);
+        Button scan = new Button(this);
+        scan.setText("Escanear código QR");
+        scan.setAllCaps(false);
+        scan.setTextColor(getColor(R.color.accent_text));
+        scan.setBackground(rounded(R.color.accent, dp(12), false));
+        column.addView(scan, buttonParams(dp(22)));
+        scan.setOnClickListener(v -> new IntentIntegrator(this)
+                .setDesiredBarcodeFormats(IntentIntegrator.QR_CODE)
+                .setPrompt("Escanea el QR de Conectar móvil en BlueChat")
+                .setBeepEnabled(false)
+                .initiateScan());
+
+        TextView label = text("O introduce la dirección del servidor", 13, R.color.text);
         label.setTypeface(Typeface.DEFAULT_BOLD);
         column.addView(label, matchWidth(dp(24)));
 
         EditText input = new EditText(this);
+        serverInput = input;
         input.setSingleLine(true);
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         input.setImeOptions(EditorInfo.IME_ACTION_GO);
@@ -141,11 +158,11 @@ public class MainActivity extends Activity {
         connect.setAllCaps(false);
         connect.setTypeface(Typeface.DEFAULT_BOLD);
         connect.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        connect.setTextColor(getColor(R.color.accent_text));
-        connect.setBackground(rounded(R.color.accent, dp(12), false));
+        connect.setTextColor(getColor(R.color.text));
+        connect.setBackground(rounded(R.color.field, dp(12), true));
         column.addView(connect, buttonParams(dp(12)));
 
-        TextView hint = text("La dirección aparece al arrancar el servidor, por ejemplo https://mi-servidor.tailnet.ts.net o http://192.168.1.50:5050.", 12, R.color.muted);
+        TextView hint = text("Después de conectar podrás iniciar sesión en tu servidor.", 12, R.color.muted);
         hint.setGravity(Gravity.CENTER);
         column.addView(hint, matchWidth(dp(16)));
 
@@ -164,7 +181,7 @@ public class MainActivity extends Activity {
         View.OnClickListener go = v -> {
             String url = normalize(input.getText().toString());
             if (url == null) {
-                status.setText("Escribe una dirección.");
+                status.setText("Introduce una dirección HTTP o HTTPS válida.");
                 return;
             }
             connect.setEnabled(false);
@@ -209,8 +226,17 @@ public class MainActivity extends Activity {
             boolean lanAddress = url.matches("^(\\d{1,3}\\.){3}\\d{1,3}(:\\d+)?(/.*)?$") || url.startsWith("localhost");
             url = (lanAddress ? "http://" : "https://") + url;
         }
-        while (url.endsWith("/")) url = url.substring(0, url.length() - 1);
-        return url;
+        try {
+            URI address = URI.create(url);
+            String scheme = address.getScheme();
+            if (!"https".equalsIgnoreCase(scheme) && !"http".equalsIgnoreCase(scheme)) return null;
+            if (address.getHost() == null || address.getUserInfo() != null
+                    || address.getQuery() != null || address.getFragment() != null
+                    || (!address.getPath().isEmpty() && !"/".equals(address.getPath()))) return null;
+            return scheme.toLowerCase(java.util.Locale.ROOT) + "://" + address.getRawAuthority();
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 
     /** Devuelve null si la dirección es un servidor de BlueChat, o el motivo por el que no. */
@@ -218,6 +244,7 @@ public class MainActivity extends Activity {
         HttpURLConnection connection = null;
         try {
             connection = (HttpURLConnection) new URL(url + "/manifest.json").openConnection();
+            connection.setInstanceFollowRedirects(false);
             connection.setConnectTimeout(8000);
             connection.setReadTimeout(8000);
             int code = connection.getResponseCode();
@@ -330,8 +357,12 @@ public class MainActivity extends Activity {
         @Override
         public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
             Uri uri = request.getUrl();
-            if (isServerUrl(uri)) return false;
-            // Enlaces externos: en el navegador del móvil
+            boolean sameServer = isServerUrl(uri);
+            boolean opensGoogle = sameServer && "https".equalsIgnoreCase(uri.getScheme())
+                    && "/api/connect/google".equals(uri.getPath());
+            if (sameServer && !opensGoogle) return false;
+            if (!request.isForMainFrame()) return true;
+            if (!"https".equalsIgnoreCase(uri.getScheme()) && !"http".equalsIgnoreCase(uri.getScheme())) return true;
             try {
                 startActivity(new Intent(Intent.ACTION_VIEW, uri));
             } catch (ActivityNotFoundException ignored) {
@@ -397,6 +428,14 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        IntentResult scan = IntentIntegrator.parseActivityResult(requestCode, resultCode, data);
+        if (scan != null) {
+            if (scan.getContents() != null && serverInput != null) {
+                serverInput.setText(scan.getContents());
+                serverInput.requestFocus();
+            }
+            return;
+        }
         if (requestCode != FILE_REQUEST || fileCallback == null) {
             super.onActivityResult(requestCode, resultCode, data);
             return;

@@ -4,7 +4,7 @@ BlueChat reúne Claude Code, Codex y Gemini CLI en un servidor que puedes alojar
 
 ![BlueChat en el navegador y en una pantalla móvil](docs/screenshots/bluechat-demo.png)
 
-*Vista previa de BlueChat 2.0 en desarrollo.*
+[BlueChat v2.0.0](https://github.com/lizasodev/BlueChat/releases/tag/v2.0.0)
 
 ## Empezar
 
@@ -19,6 +19,6 @@ Configura `BLUECHAT_USER` y `BLUECHAT_PASSWORD` en `.env`, ejecuta `pnpm start` 
 
 ## En el móvil
 
-Puedes instalar la web desde el menú del navegador o conectar la app de Android a la dirección de tu servidor. En la versión 2.0 en desarrollo, **BlueChat Connect** añade el QR y el acceso con Google.
+Puedes instalar la web desde el menú del navegador o conectar la app de Android a la dirección de tu servidor. Con **BlueChat Connect** puedes vincular el móvil por QR e iniciar sesión con Google. Para activarlo, configura el origen HTTPS y el cliente OAuth en [.env.example](.env.example).
 
 [Licencia MIT](LICENSE)

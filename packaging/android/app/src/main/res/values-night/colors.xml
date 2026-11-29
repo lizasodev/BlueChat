@@ -6,7 +6,7 @@
     <color name="muted">#8B8B94</color>
     <color name="field">#1F1F23</color>
     <color name="border">#232327</color>
-    <color name="accent">#FAFAFA</color>
+    <color name="accent">#96B4FF</color>
     <color name="accent_text">#09090B</color>
     <color name="error">#F05252</color>
 </resources>
