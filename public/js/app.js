@@ -4599,6 +4599,7 @@ function focusSidebarSearch() {
   } else {
     setSidebarCollapsed(false);
   }
+  document.getElementById('sidebar')?.classList.add('searching');
   const input = document.getElementById('sidebar-search-input');
   if (input) setTimeout(() => input.focus(), 50);
 }
@@ -4626,6 +4627,41 @@ function setupShell() {
     if (mobileQuery.matches) closeMobileSidebar();
     else setSidebarCollapsed(true);
   });
+  // Buscar: el icono de la cabecera muestra el buscador
+  document.getElementById('btn-sidebar-search')?.addEventListener('click', () => {
+    const sidebarEl = document.getElementById('sidebar');
+    const open = !sidebarEl.classList.contains('searching');
+    sidebarEl.classList.toggle('searching', open);
+    const input = document.getElementById('sidebar-search-input');
+    if (open) input?.focus();
+    else if (input) { input.value = ''; input.dispatchEvent(new Event('input')); }
+  });
+  document.getElementById('sidebar-search-input')?.addEventListener('focus', () => document.getElementById('sidebar')?.classList.add('searching'));
+
+  // Columna de iconos: atajos a lo de la barra lateral, también con la barra cerrada
+  document.getElementById('side-rail')?.addEventListener('click', (e) => {
+    const action = e.target.closest('[data-rail]')?.dataset.rail;
+    if (!action) return;
+    e.stopPropagation();
+    const collapsed = document.documentElement.classList.contains('sidebar-collapsed');
+    if (action === 'toggle') setSidebarCollapsed(!collapsed);
+    else if (action === 'new') btnNewChat.click();
+    else if (action === 'search') focusSidebarSearch();
+    else if (action === 'projects') btnChangeWs.click();
+    else if (action === 'personalize') openPersonalizeModal();
+    else if (action === 'account') {
+      if (collapsed) setSidebarCollapsed(false);
+      setTimeout(() => document.getElementById('btn-sidebar-user-pill')?.click(), collapsed ? 260 : 0);
+    }
+  });
+  // La inicial o la foto del usuario también en la columna de iconos
+  const railAvatar = document.getElementById('rail-avatar');
+  if (railAvatar && userAvatarLetter) {
+    const copyAvatar = () => { railAvatar.innerHTML = userAvatarLetter.innerHTML; };
+    new MutationObserver(copyAvatar).observe(userAvatarLetter, { childList: true, characterData: true, subtree: true });
+    copyAvatar();
+  }
+
   document.getElementById('btn-nav-personalize')?.addEventListener('click', openPersonalizeModal);
   document.getElementById('btn-nav-sync')?.addEventListener('click', () => { closeMobileSidebar(); handleSyncModels(); });
   document.getElementById('btn-nav-add-model')?.addEventListener('click', () => { closeMobileSidebar(); openCustomModelModal(); });

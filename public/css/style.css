@@ -4996,3 +4996,311 @@ kbd {
   width: 18px;
   height: 18px;
 }
+
+/* --------------------------------------------------------------------------
+   Aspecto 2.3: columna de iconos, barra lateral sencilla y cuadro de texto
+   con el modelo dentro y una bandeja de opciones debajo
+   -------------------------------------------------------------------------- */
+
+/* Columna de iconos */
+.side-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 56px;
+  flex-shrink: 0;
+  padding: calc(10px + var(--safe-top)) 0 12px;
+  background: color-mix(in srgb, var(--bg-sidebar) 92%, var(--text));
+  border-right: 1px solid var(--border);
+  z-index: 51;
+}
+
+:root[data-theme="dark"] .side-rail {
+  background: #050506;
+}
+
+.rail-btn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  transition: background-color .12s, color .12s;
+}
+
+.rail-btn:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.rail-btn svg {
+  width: 19px;
+  height: 19px;
+}
+
+.rail-logo {
+  margin-bottom: 8px;
+}
+
+.rail-logo .raptor-mark {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  transition: opacity .12s;
+}
+
+.rail-logo-hover {
+  position: absolute;
+  opacity: 0;
+  transition: opacity .12s;
+}
+
+.sidebar-collapsed .rail-logo:hover .raptor-mark { opacity: 0; }
+.sidebar-collapsed .rail-logo:hover .rail-logo-hover { opacity: 1; }
+
+.rail-grow {
+  flex: 1;
+}
+
+.rail-avatar .user-avatar {
+  width: 30px;
+  height: 30px;
+}
+
+@media (max-width: 768px) {
+  .side-rail { display: none; }
+}
+
+@media (min-width: 769px) {
+  .sidebar-collapsed #btn-hamburger { display: none; }
+  .sidebar-head .brand-mark { display: none; }
+}
+
+/* Cabecera de la barra lateral: nombre y, a la derecha, buscar y cerrar */
+.sidebar-head {
+  padding: 14px 10px 10px 16px;
+}
+
+.sidebar-head .sidebar-head-actions {
+  display: inline-flex;
+  gap: 2px;
+  margin-left: auto;
+}
+
+.sidebar-head #btn-collapse-sidebar {
+  order: 0;
+  margin-left: 0;
+}
+
+.sidebar-head .icon-btn,
+#btn-collapse-sidebar {
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--muted);
+}
+
+.sidebar-head .icon-btn:hover,
+#btn-collapse-sidebar:hover {
+  border: none;
+  background: var(--hover);
+  box-shadow: none;
+  color: var(--text);
+}
+
+.sidebar-head .icon-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* El buscador solo aparece al pulsar la lupa (o con Ctrl K) */
+.sidebar:not(.searching) .sidebar-search {
+  display: none;
+}
+
+/* Opciones de la barra: lista sencilla, sin cajas */
+.sidebar-nav {
+  gap: 1px;
+  padding: 0 8px;
+}
+
+.sidebar-nav .nav-item,
+.sidebar-nav .nav-item-new {
+  gap: 10px;
+  min-height: 36px;
+  margin: 0;
+  padding: 6px 10px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text);
+  font-weight: 400;
+}
+
+.sidebar-nav .nav-icon,
+.sidebar-nav .nav-item-new .nav-icon-new {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  border: none;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--text-2);
+}
+
+.sidebar-nav .nav-icon svg,
+.sidebar-nav .nav-icon-new svg {
+  width: 18px;
+  height: 18px;
+}
+
+.sidebar-nav .nav-item:hover,
+.sidebar-nav .nav-item-new:hover,
+.main-app-empty .sidebar-nav .nav-item-new {
+  border: none;
+  background: var(--hover);
+  box-shadow: none;
+}
+
+.sidebar-nav .nav-item:hover .nav-icon {
+  border: none;
+  color: var(--text);
+}
+
+.main-app-empty .sidebar-nav .nav-item-new:not(:hover) {
+  background: transparent;
+}
+
+/* Cuadro de texto: el modelo va dentro, junto al micrófono */
+.input-card {
+  position: relative;
+  z-index: 1;
+  border-radius: 26px;
+  padding: 14px 12px 10px 18px;
+}
+
+.input-card .model-selector-btn {
+  height: 32px;
+  gap: 6px;
+  padding: 0 8px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text);
+}
+
+.input-card .model-selector-btn:hover,
+.input-card .model-selector-btn[aria-expanded="true"] {
+  border: none;
+  background: var(--hover);
+  box-shadow: none;
+}
+
+.input-card .model-trigger-icon,
+.input-card .model-trigger-dot,
+.input-card .model-trigger-meta::before,
+.input-card .model-trigger-meta .mode-icon-current,
+.input-card .model-trigger-meta .mode-label-text,
+.input-card .model-selector-btn .chevron-icon {
+  display: none;
+}
+
+.input-card .model-trigger-text {
+  flex-direction: row;
+  gap: 5px;
+}
+
+.input-card .model-name-text {
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.input-card .model-trigger-meta {
+  font-size: 0.86rem;
+}
+
+.input-meta-right {
+  gap: 2px;
+}
+
+/* Enviar: botón redondo */
+.btn-send-claude,
+.btn-stop-task {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+}
+
+.btn-send-claude svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Bandeja de opciones pegada debajo del cuadro de texto */
+.composer-toolbar {
+  margin: -22px 12px 0;
+  padding: 30px 8px 7px;
+  background: color-mix(in srgb, var(--surface) 55%, var(--bg));
+  border: 1px solid var(--border);
+  border-top: none;
+  border-radius: 0 0 20px 20px;
+  justify-content: flex-start;
+}
+
+.composer-toolbar .toolbar-right:empty {
+  display: none;
+}
+
+.composer-toolbar .toolbar-left {
+  gap: 2px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.composer-toolbar .chip-btn,
+.composer-toolbar .toolbar-left .chip-btn {
+  height: 30px;
+  gap: 7px;
+  padding: 0 9px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-2);
+  font-size: 0.84rem;
+  font-weight: 400;
+}
+
+.composer-toolbar .chip-btn:hover,
+.composer-toolbar .custom-dropdown.open > .chip-btn {
+  border: none;
+  background: var(--hover);
+  box-shadow: none;
+  color: var(--text);
+}
+
+.composer-toolbar .chip-btn .chip-lead {
+  width: 16px;
+  height: 16px;
+  color: currentColor;
+}
+
+.composer-toolbar .chip-btn .chevron-icon {
+  display: none;
+}
+
+.composer-toolbar .toolbar-right {
+  display: none;
+}
