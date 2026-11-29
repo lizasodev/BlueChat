@@ -236,7 +236,7 @@ const assetVersion = (file) => Math.floor(fs.statSync(path.join(projectRoot, 'pu
 app.get(['/', '/index.html'], (req, res) => {
   const html = fs.readFileSync(path.join(projectRoot, 'public', 'index.html'), 'utf-8')
     .replace('href="css/style.css"', `href="css/style.css?v=${assetVersion('css/style.css')}"`)
-    .replace('src="js/app.js"', `src="js/app.js?v=${assetVersion('js/app.js')}"`)
+    .replace(/src="js\/app\.js(\?v=[^"]*)?"/, `src="js/app.js?v=${assetVersion('js/app.js')}"`)
     .replace('<title>BlueChat</title>', `<title>${escapeAttr(APP_NAME)}</title>`)
     .replace('<span class="brand-text">BlueChat</span>', `<span class="brand-text">${escapeAttr(APP_NAME)}</span>`)
     .replace('<span class="login-wordmark">BlueChat</span>', `<span class="login-wordmark">${escapeAttr(APP_NAME)}</span>`)
