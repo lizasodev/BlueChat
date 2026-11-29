@@ -66,8 +66,8 @@ import java.util.concurrent.Executors;
  * aplicó: si sí, se enseñan las novedades; si no, se explica por qué en vez de volver a ofrecer lo mismo.
  */
 final class Updater {
-    private static final String REPO_API = "https://api.github.com/repos/lizasodev/BlueChat-releases";
-    private static final String RELEASES_PAGE = "https://github.com/lizasodev/BlueChat-releases/releases";
+    private static final String REPO_API = "https://api.github.com/repos/lizasodev/BlueChat";
+    private static final String RELEASES_PAGE = "https://github.com/lizasodev/BlueChat/releases";
     private static final String PREFS = "bluechat";
     private static final String KEY_SKIPPED = "update_skipped";
     private static final String KEY_CHECKED_AT = "update_checked_at";
