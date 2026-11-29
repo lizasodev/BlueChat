@@ -5575,3 +5575,133 @@ kbd {
 @keyframes bc-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes bc-pop { from { opacity: 0; transform: translateY(8px) scale(.97); } to { opacity: 1; transform: none; } }
 @keyframes bc-shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+
+/* --------------------------------------------------------------------------
+   Icono y color de cada proyecto
+   -------------------------------------------------------------------------- */
+.project-item .project-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--pc) 16%, transparent);
+  color: var(--pc);
+}
+
+.project-item .project-icon svg {
+  width: 15px;
+  height: 15px;
+}
+
+.project-item .project-chev {
+  color: var(--pc);
+}
+
+.project-dialog {
+  width: min(460px, 100%);
+  --pc: var(--accent);
+}
+
+.project-dialog::before {
+  background: linear-gradient(90deg, transparent, var(--pc), transparent);
+}
+
+.project-dialog-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.project-dialog-preview {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--pc) 16%, var(--surface));
+  color: var(--pc);
+  transition: background-color .15s, color .15s;
+}
+
+.project-dialog-preview svg {
+  width: 22px;
+  height: 22px;
+}
+
+.project-dialog .bc-dialog-input:focus {
+  border-color: var(--pc);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--pc) 16%, transparent);
+}
+
+.project-dialog-label {
+  margin: 18px 0 8px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.project-colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.project-color {
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--c) 40%, transparent);
+  transition: transform .12s, box-shadow .12s;
+}
+
+.project-color:hover {
+  transform: scale(1.12);
+}
+
+.project-color.on {
+  box-shadow: 0 0 0 2px var(--c);
+  transform: scale(1.12);
+}
+
+.project-icons {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(36px, 1fr));
+  gap: 4px;
+  max-height: 168px;
+  overflow-y: auto;
+  padding: 2px;
+}
+
+.project-icon-opt {
+  display: grid;
+  place-items: center;
+  height: 36px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-2);
+  transition: background-color .12s, color .12s;
+}
+
+.project-icon-opt svg {
+  width: 18px;
+  height: 18px;
+}
+
+.project-icon-opt:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.project-icon-opt.on {
+  border-color: color-mix(in srgb, var(--pc) 45%, transparent);
+  background: color-mix(in srgb, var(--pc) 14%, transparent);
+  color: var(--pc);
+}
+
+.project-dialog .bc-dialog-btn.primary {
+  background: var(--pc);
+  box-shadow: 0 8px 20px -8px color-mix(in srgb, var(--pc) 80%, transparent);
+}

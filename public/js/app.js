@@ -1,4 +1,5 @@
 import { renderMarkdown, escapeHtml } from './markdown.js?v=pdf-download-2';
+import { PROJECT_ICONS, PROJECT_COLORS, projectIconSvg } from './projectIcons.js?v=1';
 
 // ==========================================================================
 // BlueChat - Cliente web propio con Auth .env e Historial
@@ -1097,14 +1098,77 @@ async function openProject(project) {
   promptInput.placeholder = `Nuevo chat en ${project.name}`;
 }
 
+// Ventana para crear un proyecto o cambiar su nombre, icono y color
+function projectDialog({ title, confirmText, name = '', icon = 'folder', color = PROJECT_COLORS[0], askName = true } = {}) {
+  return new Promise((resolve) => {
+    let pickedIcon = PROJECT_ICONS[icon] ? icon : 'folder';
+    let pickedColor = color;
+    const layer = document.createElement('div');
+    layer.className = 'bc-dialog-layer';
+    layer.innerHTML = `
+      <form class="bc-dialog project-dialog" role="dialog" aria-modal="true">
+        <div class="project-dialog-head">
+          <span class="project-dialog-preview"></span>
+          <h3 class="bc-dialog-title"></h3>
+        </div>
+        ${askName ? '<input class="bc-dialog-input" autocomplete="off" spellcheck="false" placeholder="Nombre del proyecto, p. ej. Mi web">' : ''}
+        <div class="project-dialog-label">Color</div>
+        <div class="project-colors">${PROJECT_COLORS.map(c => `<button type="button" class="project-color" data-color="${c}" style="--c:${c}" aria-label="Color ${c}"></button>`).join('')}</div>
+        <div class="project-dialog-label">Icono</div>
+        <div class="project-icons">${Object.keys(PROJECT_ICONS).map(id => `<button type="button" class="project-icon-opt" data-icon="${id}" title="${id}">${projectIconSvg(id)}</button>`).join('')}</div>
+        <div class="bc-dialog-actions">
+          <button type="button" class="bc-dialog-btn" data-act="cancel">Cancelar</button>
+          <button type="submit" class="bc-dialog-btn primary"></button>
+        </div>
+      </form>`;
+    const form = layer.querySelector('form');
+    form.querySelector('.bc-dialog-title').textContent = title;
+    form.querySelector('.primary').textContent = confirmText;
+    const field = form.querySelector('.bc-dialog-input');
+    if (field) field.value = name;
+    const preview = form.querySelector('.project-dialog-preview');
+    const paint = () => {
+      preview.innerHTML = projectIconSvg(pickedIcon);
+      form.style.setProperty('--pc', pickedColor);
+      form.querySelectorAll('.project-color').forEach(b => b.classList.toggle('on', b.dataset.color === pickedColor));
+      form.querySelectorAll('.project-icon-opt').forEach(b => b.classList.toggle('on', b.dataset.icon === pickedIcon));
+    };
+    paint();
+    const close = (value) => {
+      document.removeEventListener('keydown', onKey, true);
+      layer.classList.add('closing');
+      setTimeout(() => layer.remove(), 120);
+      resolve(value);
+    };
+    const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(null); } };
+    document.addEventListener('keydown', onKey, true);
+    form.addEventListener('click', (e) => {
+      const c = e.target.closest('[data-color]');
+      const i = e.target.closest('[data-icon]');
+      if (c) { pickedColor = c.dataset.color; paint(); }
+      else if (i) { pickedIcon = i.dataset.icon; paint(); }
+      else if (e.target.closest('[data-act="cancel"]')) close(null);
+    });
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const value = field ? field.value.trim() : name;
+      if (field && !value) { field.focus(); field.classList.add('shake'); setTimeout(() => field.classList.remove('shake'), 300); return; }
+      close({ name: value, icon: pickedIcon, color: pickedColor });
+    });
+    layer.addEventListener('mousedown', (e) => { if (e.target === layer) close(null); });
+    document.body.appendChild(layer);
+    setTimeout(() => field?.focus(), 30);
+  });
+}
+
 async function createProjectFromSidebar() {
-  const name = await bcDialog({ title: 'Nuevo proyecto', message: 'BlueChat le crea su propia carpeta y sus chats se guardan dentro.', input: { placeholder: 'Por ejemplo: Mi web' }, confirmText: 'Crear proyecto', icon: 'folder' });
-  if (!name || !name.trim()) return;
+  const picked = await projectDialog({ title: 'Nuevo proyecto', confirmText: 'Crear proyecto', color: PROJECT_COLORS[userProjects.length % PROJECT_COLORS.length] });
+  if (!picked) return;
   try {
     const res = await authFetch('/api/projects', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: name.trim() })
+      body: JSON.stringify(picked)
     });
     const data = await res.json();
     if (!data.success) throw new Error(data.error || 'No se pudo crear el proyecto');
@@ -1127,6 +1191,7 @@ function openProjectMenu(row, project, anchor) {
   menu.innerHTML = `
     <button type="button" class="session-menu-row" role="menuitem" data-act="new"><svg><use href="#i-compose"/></svg><span>Nuevo chat en el proyecto</span></button>
     <button type="button" class="session-menu-row" role="menuitem" data-act="rename"><svg><use href="#i-pencil"/></svg><span>Renombrar</span></button>
+    <button type="button" class="session-menu-row" role="menuitem" data-act="style"><svg><use href="#i-spark"/></svg><span>Icono y color</span></button>
     <div class="session-menu-sep"></div>
     <button type="button" class="session-menu-row danger" role="menuitem" data-act="remove"><svg><use href="#i-trash"/></svg><span>Quitar de la lista</span></button>`;
   document.body.appendChild(menu);
@@ -1143,6 +1208,12 @@ function openProjectMenu(row, project, anchor) {
     if (!act) return;
     closeSessionMenu();
     if (act === 'new') return openProject(project);
+    if (act === 'style') {
+      const picked = await projectDialog({ title: project.name, confirmText: 'Guardar', icon: project.icon, color: project.color, askName: false });
+      if (!picked) return;
+      await authFetch(`/api/projects/${encodeURIComponent(project.id)}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ icon: picked.icon, color: picked.color }) });
+      return loadSessions();
+    }
     if (act === 'rename') {
       const name = await bcDialog({ title: 'Renombrar proyecto', input: { value: project.name }, confirmText: 'Guardar', icon: 'pencil' });
       if (!name || !name.trim() || name.trim() === project.name) return;
@@ -1161,7 +1232,7 @@ function buildProjectRow(project, open, count) {
   row.className = 'session-item project-item' + (open ? ' open' : '');
   row.title = project.path;
   row.innerHTML = `
-    <span class="project-icon"><svg class="project-folder"><use href="#i-folder"/></svg><svg class="project-chev"><use href="#i-chevron-right"/></svg></span>
+    <span class="project-icon" style="--pc:${escapeHtml(project.color || '#1e63f0')}">${projectIconSvg(project.icon, 'project-folder')}<svg class="project-chev"><use href="#i-chevron-right"/></svg></span>
     <span class="session-title-wrap"><span class="session-title-text">${escapeHtml(project.name)}</span></span>
     ${count ? `<span class="project-count">${count}</span>` : ''}
     <span class="session-actions">

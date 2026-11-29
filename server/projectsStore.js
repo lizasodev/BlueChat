@@ -28,6 +28,10 @@ function writeAll(data) {
 
 const samePath = (a, b) => path.resolve(a) === path.resolve(b);
 
+// Icono (nombre de la lista de la web) y color (#rrggbb) de cada proyecto
+const cleanIcon = (v) => (typeof v === 'string' && /^[a-z0-9-]{1,24}$/.test(v) ? v : null);
+const cleanColor = (v) => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : null);
+
 export function listProjects(username) {
   const list = readAll()[username];
   return Array.isArray(list) ? list : [];
@@ -40,7 +44,7 @@ function saveProjects(username, list) {
 }
 
 /** Añade una carpeta como proyecto (si ya lo es, devuelve el existente) */
-export function registerProject(user, dir, name) {
+export function registerProject(user, dir, name, { icon, color } = {}) {
   const resolved = path.resolve(dir);
   const list = listProjects(user.username);
   const existing = list.find(p => samePath(p.path, resolved));
@@ -49,6 +53,8 @@ export function registerProject(user, dir, name) {
     id: crypto.randomUUID(),
     name: String(name || path.basename(resolved) || resolved).trim().slice(0, 80),
     path: resolved,
+    icon: cleanIcon(icon) || 'folder',
+    color: cleanColor(color) || '#1e63f0',
     createdAt: new Date().toISOString()
   };
   saveProjects(user.username, [project, ...list]);
@@ -56,13 +62,13 @@ export function registerProject(user, dir, name) {
 }
 
 /** Proyecto nuevo: con carpeta propia dentro de la de proyectos, o una carpeta existente */
-export function createUserProject(user, { name, path: existingPath } = {}) {
+export function createUserProject(user, { name, path: existingPath, icon, color } = {}) {
   const cleanName = String(name || '').trim().slice(0, 80);
   if (existingPath) {
     const dir = path.resolve(String(existingPath));
     if (!isPathAllowed(user, dir)) throw new Error('No tienes acceso a esa carpeta.');
     if (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) throw new Error('Esa carpeta no existe.');
-    return registerProject(user, dir, cleanName || path.basename(dir));
+    return registerProject(user, dir, cleanName || path.basename(dir), { icon, color });
   }
   if (!cleanName) throw new Error('Ponle un nombre al proyecto.');
   const root = projectsRoot(user);
@@ -70,7 +76,7 @@ export function createUserProject(user, { name, path: existingPath } = {}) {
   const dir = freeFolder(root, slugify(cleanName));
   if (!isPathAllowed(user, dir)) throw new Error('No tienes acceso a la carpeta de proyectos.');
   fs.mkdirSync(dir, { recursive: true });
-  return registerProject(user, dir, cleanName);
+  return registerProject(user, dir, cleanName, { icon, color });
 }
 
 export function updateProject(username, id, patch = {}) {
@@ -78,6 +84,8 @@ export function updateProject(username, id, patch = {}) {
   const project = list.find(p => p.id === id);
   if (!project) throw new Error('Ese proyecto no existe.');
   if (typeof patch.name === 'string' && patch.name.trim()) project.name = patch.name.trim().slice(0, 80);
+  if (cleanIcon(patch.icon)) project.icon = cleanIcon(patch.icon);
+  if (cleanColor(patch.color)) project.color = cleanColor(patch.color);
   saveProjects(username, list);
   return project;
 }
