@@ -4836,3 +4836,122 @@ kbd {
     display: none;
   }
 }
+
+/* --------------------------------------------------------------------------
+   Aspecto 2.2.2: cabecera de la barra lateral
+   -------------------------------------------------------------------------- */
+.sidebar-head {
+  gap: 10px;
+  padding: 14px 12px 12px;
+}
+
+.brand-mark {
+  width: 28px;
+  height: 28px;
+}
+
+.brand-mark .raptor-mark {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+}
+
+.brand-text {
+  font-size: 1.25rem;
+  letter-spacing: -0.035em;
+}
+
+/* Buscar: más alto, con el atajo siempre a la vista */
+.sidebar-search {
+  height: 38px;
+  margin: 0 12px 12px;
+  padding: 0 8px 0 12px;
+  border-radius: 12px;
+  box-shadow: var(--shadow-sm);
+}
+
+.sidebar-search kbd {
+  opacity: 1;
+  padding: 2px 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  font-family: var(--font-sans);
+  font-size: 0.68rem;
+  color: var(--muted);
+}
+
+.sidebar-nav {
+  gap: 2px;
+  padding: 0 12px;
+}
+
+/* Cada opción con su icono en una pastillita, como la barra del cuadro de texto */
+.sidebar-nav .nav-item {
+  gap: 11px;
+  min-height: 38px;
+  padding: 5px 8px 5px 6px;
+  border-radius: 11px;
+  color: var(--text-2);
+  font-weight: 500;
+}
+
+.sidebar-nav .nav-icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  transition: color .15s, background-color .15s, border-color .15s;
+}
+
+.sidebar-nav .nav-icon svg {
+  width: 15px;
+  height: 15px;
+}
+
+.sidebar-nav .nav-item:hover {
+  background: color-mix(in srgb, var(--accent) 6%, var(--hover));
+  color: var(--text);
+}
+
+.sidebar-nav .nav-item:hover .nav-icon {
+  border-color: color-mix(in srgb, var(--accent) 30%, var(--border));
+  color: var(--accent);
+}
+
+/* Nuevo: botón principal con su icono en degradado */
+.sidebar-nav .nav-item-new {
+  margin-bottom: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: var(--shadow-sm);
+}
+
+.sidebar-nav .nav-item-new .nav-icon-new {
+  background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 55%, #22B5E8));
+  box-shadow: 0 4px 10px -4px color-mix(in srgb, var(--accent) 80%, transparent);
+  margin: 0;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 8px;
+  color: #fff;
+}
+
+.main-app-empty .sidebar-nav .nav-item-new,
+.sidebar-nav .nav-item-new:hover {
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
+  background: var(--surface);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 9%, transparent), var(--shadow-sm);
+}
+
+.sidebar-nav .nav-item-more:not([aria-expanded="true"]) .nav-icon {
+  background: transparent;
+  border-color: transparent;
+}
