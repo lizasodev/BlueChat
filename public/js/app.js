@@ -1,5 +1,5 @@
 import { renderMarkdown, escapeHtml } from './markdown.js?v=pdf-download-2';
-import { PROJECT_ICONS, PROJECT_COLORS, projectIconSvg } from './projectIcons.js?v=1';
+import { PROJECT_ICONS, PROJECT_COLORS, projectIconSvg } from './projectIcons.js?v=2';
 
 // ==========================================================================
 // BlueChat - Cliente web propio con Auth .env e Historial
