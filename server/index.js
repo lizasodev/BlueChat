@@ -1085,7 +1085,7 @@ function startTurn(user, params) {
   sendToUser(owner, { type: 'assistant_start', sessionId: currentSession.id, message: assistantMsg });
   liveTasks.set(owner, live);
   // Eventos de esta tarea; tras cancelarla se descartan
-  const emit = (data) => { if (!live.canceled) emit(data); };
+  const emit = (data) => { if (!live.canceled) sendTaskEvent(owner, data); };
   const tell = (data) => { if (!live.canceled) sendToUser(owner, data); };
   const endLiveTask = () => {
     if (liveTasks.get(owner)?.message === assistantMsg) liveTasks.delete(owner);
