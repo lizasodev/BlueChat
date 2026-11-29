@@ -1,17 +1,17 @@
 #!/bin/sh
-# Comando «zer0code» del paquete .deb. El programa está en /opt/zer0code y los datos de cada
-# usuario en ~/.config/zer0code (.env) y ~/.local/share/zer0code (conversaciones, usuarios, claves).
+# Comando «bluechat» del paquete .deb. El programa está en /opt/bluechat y los datos de cada
+# usuario en ~/.config/bluechat (.env) y ~/.local/share/bluechat (conversaciones, usuarios, claves).
 set -e
 
-APP=/opt/zer0code
-CONF_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/zer0code"
-DATA_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/zer0code"
-SERVICE="zer0code@$(id -un)"
+APP=/opt/bluechat
+CONF_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/bluechat"
+DATA_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/bluechat"
+SERVICE="bluechat@$(id -un)"
 
 prepare() {
   mkdir -p "$CONF_DIR" "$DATA_DIR"
   [ -f "$CONF_DIR/.env" ] || cp "$APP/app/.env.example" "$CONF_DIR/.env"
-  export ZER0CODE_DATA_DIR="$DATA_DIR" ZER0CODE_ENV_FILE="$CONF_DIR/.env"
+  export BLUECHAT_DATA_DIR="$DATA_DIR" BLUECHAT_ENV_FILE="$CONF_DIR/.env"
 }
 
 case "${1:-run}" in
@@ -24,13 +24,13 @@ case "${1:-run}" in
     ;;
   status)
     "$APP/app/node_modules/.bin/claude" auth status || true
-    systemctl status "$SERVICE" --no-pager 2>/dev/null || echo "El servicio no está activado (zer0code enable)."
+    systemctl status "$SERVICE" --no-pager 2>/dev/null || echo "El servicio no está activado (bluechat enable)."
     ;;
   enable)
     prepare
     sudo systemctl enable --now "$SERVICE"
-    echo "Zer0Code arrancará solo al encender la máquina, con el usuario $(id -un)."
-    echo "Logs: zer0code logs"
+    echo "BlueChat arrancará solo al encender la máquina, con el usuario $(id -un)."
+    echo "Logs: bluechat logs"
     ;;
   disable)
     sudo systemctl disable --now "$SERVICE"
@@ -50,9 +50,9 @@ case "${1:-run}" in
     ;;
   help|--help|-h|*)
     cat <<EOF
-Uso: zer0code [comando]
+Uso: bluechat [comando]
 
-  run       Arrancar Zer0Code en primer plano (por defecto)
+  run       Arrancar BlueChat en primer plano (por defecto)
   login     Vincular tu cuenta de Claude (Pro, Max o Team)
   enable    Activarlo como servicio: arranca solo y sigue aunque cierres el SSH
   disable   Desactivar el servicio

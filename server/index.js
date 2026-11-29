@@ -198,7 +198,7 @@ assignLegacyOwner(getAdminUsername());
 const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 
 app.post('/internal/permission', express.json({ limit: '20mb' }), async (req, res) => {
-  const secret = req.headers['x-zer0code-secret'];
+  const secret = req.headers['x-bluechat-secret'];
   if (!LOOPBACK.has(req.socket.remoteAddress) || typeof secret !== 'string') {
     return res.status(403).json({ behavior: 'deny', message: 'No autorizado' });
   }
@@ -206,9 +206,9 @@ app.post('/internal/permission', express.json({ limit: '20mb' }), async (req, re
   res.json(decision);
 });
 
-// Herramientas de Zer0Code que usa el modelo desde el mismo servidor MCP (p. ej. crear un proyecto)
+// Herramientas de BlueChat que usa el modelo desde el mismo servidor MCP (p. ej. crear un proyecto)
 app.post('/internal/action', express.json({ limit: '1mb' }), async (req, res) => {
-  const secret = req.headers['x-zer0code-secret'];
+  const secret = req.headers['x-bluechat-secret'];
   if (!LOOPBACK.has(req.socket.remoteAddress) || typeof secret !== 'string') {
     return res.status(403).json({ ok: false, error: 'No autorizado' });
   }
@@ -218,7 +218,7 @@ app.post('/internal/action', express.json({ limit: '1mb' }), async (req, res) =>
 app.use(express.json());
 // Cada instalación es su propia app: el nombre sale del .env de este servidor (APP_NAME) y la
 // app instalada solo habla con él. Nada de este servidor (claves, usuarios) va en el repositorio.
-const APP_NAME = (process.env.APP_NAME || 'Zer0Code').trim().slice(0, 40) || 'Zer0Code';
+const APP_NAME = (process.env.APP_NAME || 'BlueChat').trim().slice(0, 40) || 'BlueChat';
 const escapeAttr = (v) => v.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
 app.get('/manifest.json', (req, res) => {
@@ -235,10 +235,10 @@ app.get(['/', '/index.html'], (req, res) => {
   const html = fs.readFileSync(path.join(projectRoot, 'public', 'index.html'), 'utf-8')
     .replace('href="css/style.css"', `href="css/style.css?v=${assetVersion('css/style.css')}"`)
     .replace('src="js/app.js"', `src="js/app.js?v=${assetVersion('js/app.js')}"`)
-    .replace('<title>Zer0Code</title>', `<title>${escapeAttr(APP_NAME)}</title>`)
-    .replace('<span class="brand-text">Zer0Code</span>', `<span class="brand-text">${escapeAttr(APP_NAME)}</span>`)
-    .replace('<h1 class="login-title">Zer0Code</h1>', `<h1 class="login-title">${escapeAttr(APP_NAME)}</h1>`)
-    .replace('name="apple-mobile-web-app-title" content="Zer0Code"', `name="apple-mobile-web-app-title" content="${escapeAttr(APP_NAME)}"`);
+    .replace('<title>BlueChat</title>', `<title>${escapeAttr(APP_NAME)}</title>`)
+    .replace('<span class="brand-text">BlueChat</span>', `<span class="brand-text">${escapeAttr(APP_NAME)}</span>`)
+    .replace('<h1 class="login-title">BlueChat</h1>', `<h1 class="login-title">${escapeAttr(APP_NAME)}</h1>`)
+    .replace('name="apple-mobile-web-app-title" content="BlueChat"', `name="apple-mobile-web-app-title" content="${escapeAttr(APP_NAME)}"`);
   res.set('Content-Security-Policy', pageCsp(html)).type('html').send(html);
 });
 
@@ -335,7 +335,7 @@ setPermissionNotifier((username, data) => {
     const chat = getSession(data.request.sessionId, username);
     const title = chat && !chat.incognito ? chat.title : null;
     pushIfAway(username, {
-      title: 'Zer0 necesita permiso',
+      title: 'Blue necesita permiso',
       body: `${data.request.tool}${title ? ` · ${title}` : ''}`,
       tag: `permission-${data.request.id}`,
       sessionId: data.request.sessionId
@@ -1065,7 +1065,7 @@ function startTurn(user, params) {
       }
     }
   });
-  // Solo Claude habla con el servidor MCP de Zer0Code (los demás proveedores no lo cargan)
+  // Solo Claude habla con el servidor MCP de BlueChat (los demás proveedores no lo cargan)
   const canCreateProjects = provider === 'claude' && !currentSession.incognito;
 
   const controller = reviewer
@@ -1442,7 +1442,7 @@ server.listen(PORT, HOST, () => {
   }
 
   console.log('====================================================');
-  console.log('       🌟 ZER0CODE - INTERFAZ CLAUDE.AI 🌟        ');
+  console.log('       🌟 BLUECHAT - INTERFAZ CLAUDE.AI 🌟        ');
   console.log('====================================================');
   console.log(`💻 Acceso PC:           http://localhost:${PORT}`);
   if (HOST === '0.0.0.0') {
@@ -1458,7 +1458,7 @@ server.listen(PORT, HOST, () => {
   console.log('====================================================');
 
   // Los accesos directos de los instaladores (Windows y macOS) abren la web al arrancar
-  if (process.env.ZER0CODE_OPEN_BROWSER === '1') openInBrowser(`http://localhost:${PORT}`);
+  if (process.env.BLUECHAT_OPEN_BROWSER === '1') openInBrowser(`http://localhost:${PORT}`);
 });
 
 // Al apagar o reiniciar (pm2 restart, Ctrl+C) se guarda lo que llevan las respuestas en curso;

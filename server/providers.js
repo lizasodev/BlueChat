@@ -19,7 +19,7 @@ export const PROVIDERS = {
 // Gemini se puede usar con Antigravity CLI (suscripción de Google AI) o con Gemini CLI.
 // La elección se guarda aparte del resto de la configuración.
 const GEMINI_BACKENDS = ['antigravity', 'gemini'];
-const GEMINI_BACKEND_FILE = path.join(os.homedir(), '.zer0code_gemini.json');
+const GEMINI_BACKEND_FILE = path.join(os.homedir(), '.bluechat_gemini.json');
 let geminiBackend = null;
 try {
   const saved = JSON.parse(fs.readFileSync(GEMINI_BACKEND_FILE, 'utf-8')).backend;

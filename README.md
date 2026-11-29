@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="zer0code-brand-banner.svg" alt="Zer0Code: agentes en tu escritorio, navegador y móvil" width="100%">
+  <img src="bluechat-brand-banner.svg" alt="BlueChat: agentes en tu navegador y tu móvil" width="100%">
 </p>
 
 <h3 align="center">Claude desarrolla, ChatGPT revisa. En tu navegador y tu móvil.</h3>
@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Zer0Dev-exe/Zer0Code/releases/latest"><img src="https://img.shields.io/github/v/release/Zer0Dev-exe/Zer0Code?style=flat-square&color=D97757&label=versi%C3%B3n" alt="Versión"></a>
+  <a href="https://github.com/lizasodev/BlueChat/releases/latest"><img src="https://img.shields.io/github/v/release/lizasodev/BlueChat?style=flat-square&color=D97757&label=versi%C3%B3n" alt="Versión"></a>
   <img src="https://img.shields.io/badge/Plataforma-Windows%20%7C%20Linux%20%7C%20macOS-informational?style=flat-square" alt="Multiplataforma">
   <img src="https://img.shields.io/badge/App-Android%20%7C%20iPhone-success?style=flat-square" alt="App móvil">
   <img src="https://img.shields.io/badge/Node.js-%3E%3D22-success?style=flat-square&logo=node.js&logoColor=white" alt="Node.js">
@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/app-overview.png" alt="Capturas actuales de Zer0Code: app de escritorio y barra lateral móvil con el icono ZØ" width="100%">
+  <img src="docs/screenshots/app-overview.png" alt="Capturas actuales de BlueChat: app de escritorio y barra lateral móvil con el icono ZØ" width="100%">
 </p>
 
 <p align="center">
@@ -29,9 +29,9 @@
 
 ---
 
-## ¿Por qué Zer0Code?
+## ¿Por qué BlueChat?
 
-Zer0Code es un orquestador de agentes con web y app móvil. Combina Claude Code, Codex y Gemini CLI en una misma interfaz y continúa tus conversaciones desde cualquier dispositivo:
+BlueChat es un orquestador de agentes con web y app móvil. Combina Claude Code, Codex y Gemini CLI en una misma interfaz y continúa tus conversaciones desde cualquier dispositivo:
 
 - **🧑‍💻 Un equipo de agentes.** Claude desarrolla y ChatGPT (Codex) revisa el código mientras trabaja y al terminar. Si quieres, Claude corrige solo lo que el revisor señale. [Cómo funciona](#orquestador).
 - **🌐 Web y 📱 app móvil**. Ambas enseñan **las mismas conversaciones**, en directo: empieza en el navegador, sigue en el móvil.
@@ -46,53 +46,53 @@ Zer0Code es un orquestador de agentes con web y app móvil. Combina Claude Code,
 
 ## 📦 Descargar
 
-Descarga el instalador de tu sistema en la [**última versión**](https://github.com/Zer0Dev-exe/Zer0Code/releases/latest). Los instaladores del servidor incluyen Node.js y Claude Code.
+Descarga el instalador de tu sistema en la [**última versión**](https://github.com/lizasodev/BlueChat/releases/latest). Los instaladores del servidor incluyen Node.js y Claude Code.
 
 | Sistema | Archivo | Qué instala |
 | :--- | :--- | :--- |
-| 🪟 **Windows 10 y 11** (x64) | `Zer0Code-Setup-…-x64.exe` | El servidor, con accesos en el menú Inicio |
-| 🐧 **Debian y Ubuntu** (x64 y ARM) | `zer0code_…_amd64.deb` · `zer0code_…_arm64.deb` | El servidor y el comando `zer0code` |
-| 🍎 **macOS 12 o superior** (Apple Silicon) | `Zer0Code-…-arm64.dmg` | Zer0Code.app |
-| 🤖 **Android 8 o superior** | `Zer0Code-….apk` | La app que se conecta a tu servidor |
+| 🪟 **Windows 10 y 11** (x64) | `BlueChat-Setup-…-x64.exe` | El servidor, con accesos en el menú Inicio |
+| 🐧 **Debian y Ubuntu** (x64 y ARM) | `bluechat_…_amd64.deb` · `bluechat_…_arm64.deb` | El servidor y el comando `bluechat` |
+| 🍎 **macOS 12 o superior** (Apple Silicon) | `BlueChat-…-arm64.dmg` | BlueChat.app |
+| 🤖 **Android 8 o superior** | `BlueChat-….apk` | La app que se conecta a tu servidor |
 
 Cada versión trae un `SHA256SUMS.txt` para comprobar que la descarga está intacta.
 
 <details>
 <summary><b>🪟 Windows</b></summary>
 
-1. Ejecuta `Zer0Code-Setup-…-x64.exe`. Se instala para tu usuario, sin pedir permisos de administrador.
+1. Ejecuta `BlueChat-Setup-…-x64.exe`. Se instala para tu usuario, sin pedir permisos de administrador.
 2. En el menú Inicio, abre **Vincular cuenta de Claude** e inicia sesión.
-3. Abre **Zer0Code**: arranca el servidor y abre la web. Mientras la ventana esté abierta, Zer0Code funciona.
+3. Abre **BlueChat**: arranca el servidor y abre la web. Mientras la ventana esté abierta, BlueChat funciona.
 
-Opcionalmente, el instalador puede hacer que arranque solo al encender el equipo. Tu configuración y tus conversaciones se guardan en `%APPDATA%\Zer0Code` y se conservan al actualizar o desinstalar.
+Opcionalmente, el instalador puede hacer que arranque solo al encender el equipo. Tu configuración y tus conversaciones se guardan en `%APPDATA%\BlueChat` y se conservan al actualizar o desinstalar.
 
 > [!NOTE]
-> Como el instalador no está firmado con un certificado de pago, Windows muestra **«Windows protegió su PC»**: pulsa *Más información* → *Ejecutar de todas formas*. La primera vez, el firewall pregunta si Zer0Code puede usar la red. Acepta si quieres entrar desde el móvil.
+> Como el instalador no está firmado con un certificado de pago, Windows muestra **«Windows protegió su PC»**: pulsa *Más información* → *Ejecutar de todas formas*. La primera vez, el firewall pregunta si BlueChat puede usar la red. Acepta si quieres entrar desde el móvil.
 </details>
 
 <details>
 <summary><b>🐧 Debian y Ubuntu</b></summary>
 
 ```bash
-sudo apt install ./zer0code_*_amd64.deb   # o el _arm64.deb (Raspberry Pi y servidores ARM)
-zer0code login     # vincula tu cuenta de Claude
-zer0code enable    # lo deja como servicio: arranca solo y sigue aunque cierres el SSH
+sudo apt install ./bluechat_*_amd64.deb   # o el _arm64.deb (Raspberry Pi y servidores ARM)
+bluechat login     # vincula tu cuenta de Claude
+bluechat enable    # lo deja como servicio: arranca solo y sigue aunque cierres el SSH
 ```
 
-Usa tu propio usuario, no root, para que Claude pueda trabajar en tus proyectos. `zer0code help` muestra todos los comandos: `logs`, `config`, `restart`, `status`… La configuración está en `~/.config/zer0code/.env` y los datos en `~/.local/share/zer0code`.
+Usa tu propio usuario, no root, para que Claude pueda trabajar en tus proyectos. `bluechat help` muestra todos los comandos: `logs`, `config`, `restart`, `status`… La configuración está en `~/.config/bluechat/.env` y los datos en `~/.local/share/bluechat`.
 </details>
 
 <details>
 <summary><b>🍎 macOS</b></summary>
 
-1. Abre el `.dmg` y arrastra **Zer0Code** a *Aplicaciones*.
+1. Abre el `.dmg` y arrastra **BlueChat** a *Aplicaciones*.
 2. Vincula tu cuenta de Claude desde la Terminal:
    ```bash
-   /Applications/Zer0Code.app/Contents/Resources/app/node_modules/.bin/claude auth login
+   /Applications/BlueChat.app/Contents/Resources/app/node_modules/.bin/claude auth login
    ```
-3. Abre Zer0Code: arranca el servidor y abre la web. Para pararlo, sal de la app desde el Dock.
+3. Abre BlueChat: arranca el servidor y abre la web. Para pararlo, sal de la app desde el Dock.
 
-Tus datos se guardan en `~/Library/Application Support/Zer0Code`.
+Tus datos se guardan en `~/Library/Application Support/BlueChat`.
 
 > [!NOTE]
 > La app no está notarizada por Apple (hace falta una cuenta de desarrollador de pago), así que la primera vez macOS no la deja abrir. Ve a **Ajustes del Sistema → Privacidad y seguridad** y pulsa **Abrir igualmente**. Solo hay que hacerlo una vez.
@@ -102,7 +102,7 @@ Tus datos se guardan en `~/Library/Application Support/Zer0Code`.
 <summary><b>🤖 Android</b></summary>
 
 1. Descarga el `.apk` en el móvil y ábrelo. Android pedirá permitir instalar apps desde el navegador o el gestor de archivos: es el aviso normal para cualquier app que no viene de Play Store.
-2. Abre Zer0Code y escribe la dirección de **tu** servidor, por ejemplo `https://mi-servidor.tailnet.ts.net` o `http://192.168.1.50:5050`. La app comprueba que es un servidor de Zer0Code y la recuerda.
+2. Abre BlueChat y escribe la dirección de **tu** servidor, por ejemplo `https://mi-servidor.tailnet.ts.net` o `http://192.168.1.50:5050`. La app comprueba que es un servidor de BlueChat y la recuerda.
 3. Para cambiar de servidor: menú de usuario → **App y notificaciones** → *Cambiar de servidor*.
 
 La app de Android no recibe notificaciones push. Si quieres que el móvil te avise cuando Claude termine, instala la app desde Chrome (PWA, más abajo); puedes tener las dos.
@@ -135,14 +135,14 @@ Cuando publicas un release en GitHub, la **app de Android** avisa sola y se actu
 Necesitas [Node.js](https://nodejs.org) 22 o superior y [pnpm](https://pnpm.io) (o npm).
 
 ```bash
-git clone https://github.com/Zer0Dev-exe/Zer0Code.git
-cd Zer0Code
+git clone https://github.com/lizasodev/BlueChat.git
+cd BlueChat
 pnpm install
 pnpm auth:login      # vincula tu suscripción de Claude (o pon ANTHROPIC_API_KEY en .env)
 pnpm start
 ```
 
-Abre **http://localhost:5050** y entra con `admin` / `zer0code`. La primera vez te pedirá cambiar la contraseña.
+Abre **http://localhost:5050** y entra con `admin` / `bluechat`. La primera vez te pedirá cambiar la contraseña.
 
 ¿Lo quieres en un servidor y en el móvil? Mira [Instalar en un servidor](#servidor): es un solo comando.
 
@@ -174,9 +174,9 @@ Un modelo desarrolla y otro lo revisa **a la vez**. Se maneja desde la **app de 
 - **Corregir solo** (opcional). Si el revisor pide cambios, el desarrollador los aplica como un turno nuevo, hasta N rondas. Si no cree que algo sea un problema, lo explica en vez de cambiarlo.
 - **El revisor solo lee.** Corre en solo lectura: no puede tocar tus archivos ni ejecutar nada que los cambie. Recuerda lo que ya señaló en rondas anteriores.
 
-**Qué modelos usa (los elige Zer0Code):** para desarrollar recomienda el Claude predeterminado del catálogo; si no hay uno, busca un Opus o usa la primera entrada. Para revisar prioriza ChatGPT si está conectado y tiene modelos disponibles; después Gemini y, como alternativa, Claude Sonnet o el propio desarrollador. En ChatGPT y Gemini elige el modelo marcado como predeterminado por el catálogo o, si no existe, su primera entrada. Recomienda esfuerzo alto cuando el modelo lo admite.
+**Qué modelos usa (los elige BlueChat):** para desarrollar recomienda el Claude predeterminado del catálogo; si no hay uno, busca un Opus o usa la primera entrada. Para revisar prioriza ChatGPT si está conectado y tiene modelos disponibles; después Gemini y, como alternativa, Claude Sonnet o el propio desarrollador. En ChatGPT y Gemini elige el modelo marcado como predeterminado por el catálogo o, si no existe, su primera entrada. Recomienda esfuerzo alto cuando el modelo lo admite.
 
-La recomendación automática tiene en cuenta la conexión de ChatGPT y Gemini para elegir proveedor. Usar familias distintas aporta una segunda opinión. El catálogo también puede mostrar modelos de proveedores «sin conectar»: el selector de modelos permite elegirlos, pero necesitas vincular la cuenta para ejecutarlos. Los nombres de las capturas corresponden al entorno de demostración; tu lista depende del catálogo y de la versión de cada CLI. Puedes elegir otro revisor en los ajustes o pulsar *Usar los modelos que recomienda Zer0Code*.
+La recomendación automática tiene en cuenta la conexión de ChatGPT y Gemini para elegir proveedor. Usar familias distintas aporta una segunda opinión. El catálogo también puede mostrar modelos de proveedores «sin conectar»: el selector de modelos permite elegirlos, pero necesitas vincular la cuenta para ejecutarlos. Los nombres de las capturas corresponden al entorno de demostración; tu lista depende del catálogo y de la versión de cada CLI. Puedes elegir otro revisor en los ajustes o pulsar *Usar los modelos que recomienda BlueChat*.
 
 <table>
   <tr>
@@ -218,7 +218,7 @@ Elige cuánta libertad le das en cada momento:
   <img src="docs/screenshots/app-themes.png" alt="Capturas actuales de la app de escritorio en tema claro y oscuro" width="100%">
 </p>
 
-Interfaz propia de Zer0Code, con icono ZØ, cabecera y acento turquesa en el escritorio, tonos neutros y temas claro y oscuro. En la web y el móvil puedes personalizar el acento y la tipografía. Mientras el agente trabaja ves cómo piensa (razonamiento desplegable), cada herramienta que usa y el diff de cada cambio, en tiempo real.
+Interfaz propia de BlueChat, con icono ZØ, cabecera y acento turquesa en el escritorio, tonos neutros y temas claro y oscuro. En la web y el móvil puedes personalizar el acento y la tipografía. Mientras el agente trabaja ves cómo piensa (razonamiento desplegable), cada herramienta que usa y el diff de cada cambio, en tiempo real.
 
 ---
 
@@ -230,7 +230,7 @@ Interfaz propia de Zer0Code, con icono ZØ, cabecera y acento turquesa en el esc
 | 📂 **Proyectos** | Explorador de carpetas para elegir dónde trabaja Claude, con carpetas recientes. |
 | 📎 **Adjuntos** | Imágenes y archivos con vista previa. Son temporales: no se guardan en el historial. |
 | 🕶️ **Incógnito** | Conversaciones que no se guardan y se borran al salir. |
-| 📊 **Uso por IA** | Claude, ChatGPT/Codex y Gemini por separado: cuota verificada cuando está disponible, respuestas y tokens registrados en Zer0Code. |
+| 📊 **Uso por IA** | Claude, ChatGPT/Codex y Gemini por separado: cuota verificada cuando está disponible, respuestas y tokens registrados en BlueChat. |
 | 👤 **Perfil compartido** | Nombre y avatar de Gravatar a partir del correo conocido, iguales en web, móvil y escritorio del mismo servidor. |
 | ⌨️ **Comandos** | Escribe `/` para ver los atajos disponibles. |
 | 🛡️ **Seguridad** | Contraseñas cifradas, cambio obligatorio en el primer acceso y cierre de sesión en todos los dispositivos. |
@@ -253,13 +253,13 @@ El nombre y avatar se obtienen automáticamente de Gravatar cuando existe un cor
 En un servidor Linux con systemd (un VPS, una Raspberry Pi o un PC al que entras por SSH):
 
 ```bash
-git clone https://github.com/Zer0Dev-exe/Zer0Code.git
-cd Zer0Code
+git clone https://github.com/lizasodev/BlueChat.git
+cd BlueChat
 pnpm auth:login                          # o ANTHROPIC_API_KEY en .env
 bash deploy/install-linux.sh --tailscale
 ```
 
-El script instala las dependencias, crea el `.env` si no existe y deja Zer0Code como **servicio del sistema**:
+El script instala las dependencias, crea el `.env` si no existe y deja BlueChat como **servicio del sistema**:
 - Arranca solo al encender la máquina y se reinicia si falla.
 - **Sigue funcionando aunque cierres la sesión SSH.**
 
@@ -267,9 +267,9 @@ Con `--tailscale`, la web queda publicada en `https://<tu-maquina>.<tu-red>.ts.n
 
 | Para… | Comando |
 | :--- | :--- |
-| Ver el estado | `systemctl status zer0code` |
-| Ver los logs en directo | `journalctl -u zer0code -f` |
-| Reiniciar | `sudo systemctl restart zer0code` |
+| Ver el estado | `systemctl status bluechat` |
+| Ver los logs en directo | `journalctl -u bluechat -f` |
+| Reiniciar | `sudo systemctl restart bluechat` |
 
 ### Instalar la app en el móvil
 
@@ -280,7 +280,7 @@ Con `--tailscale`, la web queda publicada en `https://<tu-maquina>.<tu-red>.ts.n
 
 ### Cada instalación es independiente
 
-La app no es un instalador común: se instala **desde tu propio servidor** y solo habla con él. Quien instale Zer0Code en su máquina tendrá su propia app, sin acceso a la tuya.
+La app no es un instalador común: se instala **desde tu propio servidor** y solo habla con él. Quien instale BlueChat en su máquina tendrá su propia app, sin acceso a la tuya.
 
 - Las claves de las notificaciones, los usuarios, las contraseñas y las sesiones se generan en cada servidor, dentro de `data/`. Esa carpeta nunca se sube al repositorio, igual que el `.env`.
 - Para entrar hace falta un usuario de ese servidor. Con Tailscale, además, solo llegan tus propios dispositivos.
@@ -297,11 +297,11 @@ Todo se configura en el archivo `.env` (parte de `.env.example`):
 MODE=Hoster
 
 # Administrador. El resto de usuarios se crean desde la web.
-ZER0CODE_USER=admin
-ZER0CODE_PASSWORD=zer0code
+BLUECHAT_USER=admin
+BLUECHAT_PASSWORD=bluechat
 
 # Nombre de la app en el móvil y en la pestaña
-# APP_NAME=Zer0Code
+# APP_NAME=BlueChat
 
 PORT=5050
 # Pon 127.0.0.1 para que solo se pueda entrar desde este equipo (p. ej. con Tailscale)
@@ -335,7 +335,7 @@ Varias personas pueden usar el mismo servidor, cada una con su cuenta. Es especi
 
 | | Administrador | Usuario |
 | :--- | :--- | :--- |
-| **Cómo se crea** | Con `ZER0CODE_USER` y `ZER0CODE_PASSWORD` del `.env` | Lo crea el administrador desde la web |
+| **Cómo se crea** | Con `BLUECHAT_USER` y `BLUECHAT_PASSWORD` del `.env` | Lo crea el administrador desde la web |
 | **Carpetas** | Cualquiera del equipo | Solo sus carpetas permitidas (y subcarpetas) |
 | **Modos de ejecución** | Todos | Los que le conceda el administrador |
 | **Límite de gasto** | Sin límite | Límite mensual opcional |
@@ -359,7 +359,7 @@ Varias personas pueden usar el mismo servidor, cada una con su cuenta. Es especi
 ## 📁 Estructura del proyecto
 
 ```
-Zer0Code/
+BlueChat/
 ├── deploy/install-linux.sh        # Instalación desde el código como servicio systemd (+ HTTPS con Tailscale)
 ├── packaging/                     # Instaladores: Windows (Inno Setup), .deb, .dmg y app de Android
 ├── .github/workflows/release.yml  # Compila, prueba y adjunta los instaladores a cada release

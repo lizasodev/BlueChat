@@ -4,8 +4,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'zer0code-profile-name-'));
-process.env.ZER0CODE_DATA_DIR = directory;
+const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'bluechat-profile-name-'));
+process.env.BLUECHAT_DATA_DIR = directory;
 const { setProfileDisplayName, getProfileIdentity, getProfilePrompt } = await import('../server/profiles.js');
 const profilesPath = path.join(directory, 'profiles.json');
 test.after(() => fs.rmSync(directory, { recursive: true, force: true }));

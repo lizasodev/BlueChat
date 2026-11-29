@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "Zer0Code",
-  "short_name": "Zer0Code",
+  "name": "BlueChat",
+  "short_name": "BlueChat",
   "description": "Claude, ChatGPT y Gemini desde el navegador y el móvil",
   "start_url": "/",
   "scope": "/",

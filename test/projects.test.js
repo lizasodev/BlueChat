@@ -18,7 +18,7 @@ test('proyectos: nombres de carpeta y carpeta de proyectos', () => {
   assert.equal(slugify('Canción Ñandú'), 'cancion-nandu');
   assert.equal(slugify('***'), 'proyecto');
   assert.equal(projectsRoot(admin, { env: {}, home: '/h' }), path.join('/h', 'Projects'));
-  assert.equal(projectsRoot(admin, { env: { ZER0CODE_PROJECTS_DIR: '/srv/p' } }), path.resolve('/srv/p'));
+  assert.equal(projectsRoot(admin, { env: { BLUECHAT_PROJECTS_DIR: '/srv/p' } }), path.resolve('/srv/p'));
   const root = tmp();
   fs.mkdirSync(path.join(root, 'web'));
   assert.equal(freeFolder(root, 'web'), path.join(root, 'web-2'));
@@ -26,14 +26,14 @@ test('proyectos: nombres de carpeta y carpeta de proyectos', () => {
 
 test('proyectos: crea la carpeta con git, README y primer commit', () => {
   const root = tmp();
-  const p = createProject(admin, { name: 'Juego de la vida', description: 'Autómata celular' }, { env: { ZER0CODE_PROJECTS_DIR: root } });
+  const p = createProject(admin, { name: 'Juego de la vida', description: 'Autómata celular' }, { env: { BLUECHAT_PROJECTS_DIR: root } });
   assert.equal(p.dir, path.join(root, 'juego-de-la-vida'));
   assert.equal(p.created, true);
   assert.match(fs.readFileSync(path.join(p.dir, 'README.md'), 'utf-8'), /# Juego de la vida\n\nAutómata celular/);
   assert.equal(p.git, true);
   assert.equal(p.commitError, undefined);
   // Mismo nombre otra vez: carpeta nueva, sin pisar la anterior
-  const again = createProject(admin, { name: 'Juego de la vida' }, { env: { ZER0CODE_PROJECTS_DIR: root } });
+  const again = createProject(admin, { name: 'Juego de la vida' }, { env: { BLUECHAT_PROJECTS_DIR: root } });
   assert.equal(again.dir, path.join(root, 'juego-de-la-vida-2'));
 });
 
@@ -71,13 +71,13 @@ test('proyectos: solo las tareas con acciones pueden crear proyectos', async () 
   unregisterTask(reviewer);
 });
 
-test('proyectos: el servidor MCP ofrece create_project y llama a Zer0Code', async () => {
+test('proyectos: el servidor MCP ofrece create_project y llama a BlueChat', async () => {
   const calls = [];
   const server = http.createServer((req, res) => {
     let body = '';
     req.on('data', c => { body += c; });
     req.on('end', () => {
-      calls.push({ secret: req.headers['x-zer0code-secret'], body: JSON.parse(body) });
+      calls.push({ secret: req.headers['x-bluechat-secret'], body: JSON.parse(body) });
       res.setHeader('content-type', 'application/json');
       res.end(JSON.stringify({ ok: true, dir: '/p/notas', name: 'Notas', created: true, git: true }));
     });
@@ -85,7 +85,7 @@ test('proyectos: el servidor MCP ofrece create_project y llama a Zer0Code', asyn
   await new Promise(r => server.listen(0, '127.0.0.1', r));
   const url = `http://127.0.0.1:${server.address().port}/internal/action`;
   const script = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'server', 'permissionMcp.js');
-  const child = spawn(process.execPath, [script], { env: { ...process.env, ZER0CODE_PERMISSION_URL: url, ZER0CODE_PERMISSION_SECRET: 's3', ZER0CODE_ACTION_URL: url } });
+  const child = spawn(process.execPath, [script], { env: { ...process.env, BLUECHAT_PERMISSION_URL: url, BLUECHAT_PERMISSION_SECRET: 's3', BLUECHAT_ACTION_URL: url } });
   const replies = [];
   let buf = '';
   child.stdout.on('data', (d) => {

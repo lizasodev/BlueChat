@@ -91,13 +91,13 @@ jobs:
       - name: Compilar el instalador
         shell: pwsh
         run: |
-          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=${{ needs.version.outputs.version }}" "/DStageDir=$PWD\dist\stage" "/DOutputDir=$PWD\dist\out" packaging\windows\Zer0Code.iss
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=${{ needs.version.outputs.version }}" "/DStageDir=$PWD\dist\stage" "/DOutputDir=$PWD\dist\out" packaging\windows\BlueChat.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Probar el instalador (instalación silenciosa)
         run: |
           SETUP="$(ls dist/out/*.exe)"
           "$SETUP" //VERYSILENT //SUPPRESSMSGBOXES //NORESTART
-          INSTALLED="$LOCALAPPDATA/Programs/Zer0Code"
+          INSTALLED="$LOCALAPPDATA/Programs/BlueChat"
           ls "$INSTALLED"
           bash packaging/smoke-test.sh "$INSTALLED/runtime/node.exe" "$INSTALLED/app"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -136,9 +136,9 @@ jobs:
       - name: Probar el .deb (instalar, arrancar y desinstalar)
         run: |
           sudo apt-get install -y "$PWD/$(ls dist/out/*.deb)"
-          zer0code version
-          bash packaging/smoke-test.sh /opt/zer0code/runtime/node /opt/zer0code/app
-          sudo apt-get remove -y zer0code
+          bluechat version
+          bash packaging/smoke-test.sh /opt/bluechat/runtime/node /opt/bluechat/app
+          sudo apt-get remove -y bluechat
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: linux-${{ matrix.arch }}
@@ -162,7 +162,7 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
       - name: Preparar la app
         run: bash packaging/stage-app.sh "$PWD/dist/stage"
-      - name: Construir Zer0Code.app y el .dmg
+      - name: Construir BlueChat.app y el .dmg
         run: |
           # hdiutil a veces falla en los runners con «Resource busy»: reintentar
           for i in 1 2 3; do bash packaging/macos/build-dmg.sh "${{ needs.version.outputs.version }}" "$PWD/dist/stage" "$PWD/dist/out" && break; sleep 10; done
@@ -173,8 +173,8 @@ jobs:
           hdiutil attach "$(ls dist/out/*.dmg)" -mountpoint "$MOUNT" -nobrowse
           # Limpiar también si la firma o el smoke test fallan, conservando su error.
           trap 'hdiutil detach -force "$MOUNT" || true' EXIT
-          RES="$MOUNT/Zer0Code.app/Contents/Resources"
-          codesign --verify "$MOUNT/Zer0Code.app"
+          RES="$MOUNT/BlueChat.app/Contents/Resources"
+          codesign --verify "$MOUNT/BlueChat.app"
           bash packaging/smoke-test.sh "$RES/runtime/node" "$RES/app"
           detached=0
           for attempt in 1 2 3; do
@@ -226,7 +226,7 @@ jobs:
         run: |
           APKSIGNER="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner"
           mkdir -p dist/out
-          cp packaging/android/app/build/outputs/apk/release/app-release.apk "dist/out/Zer0Code-${{ needs.version.outputs.version }}.apk"
+          cp packaging/android/app/build/outputs/apk/release/app-release.apk "dist/out/BlueChat-${{ needs.version.outputs.version }}.apk"
           "$APKSIGNER" verify --print-certs dist/out/*.apk
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

@@ -1,6 +1,6 @@
-// Service worker de Zer0Code: hace la web instalable como app, la abre aunque no haya red
+// Service worker de BlueChat: hace la web instalable como app, la abre aunque no haya red
 // (con aviso de «sin conexión») y muestra las notificaciones push del servidor.
-const CACHE = 'zer0code-v14';
+const CACHE = 'bluechat-v14';
 const SHELL = [
   '/',
   '/css/style.css',
@@ -60,7 +60,7 @@ self.addEventListener('push', (event) => {
     data = { body: event.data ? event.data.text() : '' };
   }
   event.waitUntil(
-    self.registration.showNotification(data.title || 'Zer0Code', {
+    self.registration.showNotification(data.title || 'BlueChat', {
       body: data.body || '',
       tag: data.tag,
       renotify: !!data.tag,

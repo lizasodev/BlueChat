@@ -1,5 +1,5 @@
 {
-  "name": "zer0code",
+  "name": "bluechat",
   "version": "1.6.6",
   "description": "Orquestador de agentes con web y app móvil",
   "main": "server/index.js",

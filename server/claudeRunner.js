@@ -65,7 +65,7 @@ export function writeTempAttachments(attachments) {
     throw new Error(`Máximo ${MAX_ATTACHMENTS} archivos adjuntos por mensaje.`);
   }
 
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zer0code-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bluechat-'));
   const files = [];
   try {
     attachments.forEach((att, i) => {
@@ -115,7 +115,7 @@ const CLI_PERMISSION_MODES = {
   bypassPermissions: 'bypassPermissions'
 };
 
-const PERMISSION_TOOL = 'mcp__zer0code__approve';
+const PERMISSION_TOOL = 'mcp__bluechat__approve';
 const permissionMcpScript = path.join(__dirname, 'permissionMcp.js');
 
 export const tmpDir = path.join(DATA_DIR, '.tmp');
@@ -383,22 +383,22 @@ export function executeTask({
 
   args.push('--permission-mode', CLI_PERMISSION_MODES[permissionMode] || 'default');
 
-  // Cuando Claude Code necesita permiso lo pide a través del servidor MCP de Zer0Code (y este, a la web).
+  // Cuando Claude Code necesita permiso lo pide a través del servidor MCP de BlueChat (y este, a la web).
   // La configuración va en un archivo temporal porque lleva el secreto de la tarea.
   let mcpConfigPath = null;
   if (permissionBridge) {
     mcpConfigPath = path.join(tmpDir, `mcp-${taskId}.json`);
     fs.writeFileSync(mcpConfigPath, JSON.stringify({
       mcpServers: {
-        zer0code: {
+        bluechat: {
           type: 'stdio',
           command: process.execPath,
           args: [permissionMcpScript],
           env: {
-            ZER0CODE_PERMISSION_URL: permissionBridge.url,
-            ZER0CODE_PERMISSION_SECRET: permissionBridge.secret,
-            // Herramientas de Zer0Code para el modelo (crear un proyecto y mover la conversación a él)
-            ...(permissionBridge.actionUrl ? { ZER0CODE_ACTION_URL: permissionBridge.actionUrl } : {}),
+            BLUECHAT_PERMISSION_URL: permissionBridge.url,
+            BLUECHAT_PERMISSION_SECRET: permissionBridge.secret,
+            // Herramientas de BlueChat para el modelo (crear un proyecto y mover la conversación a él)
+            ...(permissionBridge.actionUrl ? { BLUECHAT_ACTION_URL: permissionBridge.actionUrl } : {}),
             // Con la app de escritorio el servidor corre sobre el Node de Electron
             ...(process.env.ELECTRON_RUN_AS_NODE ? { ELECTRON_RUN_AS_NODE: process.env.ELECTRON_RUN_AS_NODE } : {})
           }
@@ -407,7 +407,7 @@ export function executeTask({
     }), { encoding: 'utf-8', mode: 0o600 });
     args.push('--mcp-config', mcpConfigPath, '--permission-prompt-tool', PERMISSION_TOOL);
     // Crear el proyecto no pide permiso: es la propia conversación organizándose
-    if (permissionBridge.actionUrl) args.push('--allowedTools', 'mcp__zer0code__create_project');
+    if (permissionBridge.actionUrl) args.push('--allowedTools', 'mcp__bluechat__create_project');
   }
 
   // Set model using valid Claude Code CLI alias

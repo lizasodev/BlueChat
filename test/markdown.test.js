@@ -54,7 +54,7 @@ test('Markdown: elimina HTML peligroso y conserva el contenido permitido', async
   });
 
   await t.test('convierte el enlace sandbox del PDF en una ruta local pulsable', () => {
-    const file = '/home/ubuntu/Utils/Zer0Code/data/haizea/christmas-movies-two-lists.pdf';
+    const file = '/home/ubuntu/Utils/BlueChat/data/haizea/christmas-movies-two-lists.pdf';
     const fragment = JSDOM.fragment(renderMarkdown(`[🎄 Christmas Movies — Download PDF](sandbox:${file})`));
     assert.equal(fragment.querySelector('a').getAttribute('href'), file);
     for (const href of ['sandbox://example.com/file.pdf', 'javascript:alert%281%29']) {

@@ -12,7 +12,7 @@ import { EFFORT_LEVELS } from './claudeRunner.js';
 
 const CONFIG_FILE = path.join(DATA_DIR, 'orchestration.json');
 
-// Ajustes por usuario. `null` en un modelo o esfuerzo = «elige Zer0Code» (ver recommendRoles).
+// Ajustes por usuario. `null` en un modelo o esfuerzo = «elige BlueChat» (ver recommendRoles).
 export const DEFAULT_CONFIG = {
   enabled: false,
   reviewerModel: null,
@@ -26,8 +26,8 @@ const MAX_ROUNDS_LIMIT = 5;
 
 // Revisión durante el desarrollo: se espera a que el desarrollador deje de editar un rato,
 // no se lanzan dos seguidas y hay un tope por tarea (cada una cuesta tokens).
-const LIVE_QUIET_MS = Number(process.env.ZER0CODE_REVIEW_QUIET_MS) || 45 * 1000;
-const LIVE_MIN_GAP_MS = Number(process.env.ZER0CODE_REVIEW_MIN_GAP_MS) || 90 * 1000;
+const LIVE_QUIET_MS = Number(process.env.BLUECHAT_REVIEW_QUIET_MS) || 45 * 1000;
+const LIVE_MIN_GAP_MS = Number(process.env.BLUECHAT_REVIEW_MIN_GAP_MS) || 90 * 1000;
 const LIVE_MAX_PER_TASK = 3;
 const EMIT_THROTTLE_MS = 400;
 const REVIEW_TEXT_MAX = 20000;
@@ -107,7 +107,7 @@ export function pickEffort(model, wanted) {
 const byProvider = (models, provider) => models.filter(m => (m.provider || 'claude') === provider);
 
 /**
- * Reparto de papeles que recomienda Zer0Code, calculado con el catálogo vivo (así sigue valiendo
+ * Reparto de papeles que recomienda BlueChat, calculado con el catálogo vivo (así sigue valiendo
  * cuando salen modelos nuevos; no hay ningún id fijo):
  *  - Desarrollador: el Claude por defecto del catálogo (Opus), esfuerzo alto. Es el que escribe y ejecuta.
  *  - Revisor: el mejor modelo de ChatGPT (Codex) con esfuerzo alto. Es de otra familia: sus fallos no

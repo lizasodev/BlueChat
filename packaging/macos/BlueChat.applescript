@@ -1,4 +1,4 @@
--- Zer0Code.app: arranca el servidor al abrirla y lo detiene al salir (Dock -> Salir o Cmd+Q).
+-- BlueChat.app: arranca el servidor al abrirla y lo detiene al salir (Dock -> Salir o Cmd+Q).
 property serverPid : ""
 
 on run

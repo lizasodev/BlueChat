@@ -1,12 +1,12 @@
 [Unit]
-Description=Zer0Code para el usuario %i
+Description=BlueChat para el usuario %i
 After=network-online.target
 Wants=network-online.target
 
 [Service]
 Type=simple
 User=%i
-ExecStart=/usr/bin/zer0code run
+ExecStart=/usr/bin/bluechat run
 Restart=always
 RestartSec=3
 # Al parar el servicio, terminar también las tareas de Claude Code que estén en marcha

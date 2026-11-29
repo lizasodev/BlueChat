@@ -1,6 +1,6 @@
-# Capturas de Zer0Code
+# Capturas de BlueChat
 
-Capturadas el **30 de octubre de 2026** desde las interfaces reales de **Zer0Code 1.6.1**, usando el servidor del paquete oficial con un directorio de datos y un usuario de demostración independientes.
+Capturadas el **30 de octubre de 2026** desde las interfaces reales de **BlueChat 1.6.1**, usando el servidor del paquete oficial con un directorio de datos y un usuario de demostración independientes.
 
 - `app-desktop-dark.png` y `app-desktop-light.png`: nuevo hilo en ambos temas, con la cabecera propia, el botón Crear hilo compacto y la versión encima del perfil.
 - `app-orchestrator.png`: ajustes reales del orquestador. Los modelos visibles dependen de las herramientas y cuentas disponibles en el entorno de captura.

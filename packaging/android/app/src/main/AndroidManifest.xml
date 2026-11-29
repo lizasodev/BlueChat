@@ -12,7 +12,7 @@
         android:roundIcon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Zer0Code"
+        android:theme="@style/Theme.BlueChat"
         android:usesCleartextTraffic="true">
 
         <activity

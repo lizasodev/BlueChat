@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Zer0Code — Interfaz propia, neutra y monocroma
+   BlueChat — Interfaz propia, neutra y monocroma
    Temas: claro (por defecto) y oscuro · Acentos personalizables
    ========================================================================== */
 
@@ -35,7 +35,7 @@
   --success: #16a34a;
   --warning: #ca8a04;
 
-  /* Acento (índigo Zer0 por defecto) */
+  /* Acento (índigo por defecto) */
   --accent: #5b5bf6;
   --accent-strong: #4646e0;
   --accent-contrast: #ffffff;

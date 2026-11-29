@@ -1,4 +1,4 @@
-package es.zer0dev.zer0code;
+package es.zer0dev.bluechat;
 
 import android.app.Activity;
 import android.app.Dialog;
@@ -66,9 +66,9 @@ import java.util.concurrent.Executors;
  * aplicó: si sí, se enseñan las novedades; si no, se explica por qué en vez de volver a ofrecer lo mismo.
  */
 final class Updater {
-    private static final String REPO_API = "https://api.github.com/repos/Zer0Dev-exe/Zer0Code";
-    private static final String RELEASES_PAGE = "https://github.com/Zer0Dev-exe/Zer0Code/releases";
-    private static final String PREFS = "zer0code";
+    private static final String REPO_API = "https://api.github.com/repos/lizasodev/BlueChat";
+    private static final String RELEASES_PAGE = "https://github.com/lizasodev/BlueChat/releases";
+    private static final String PREFS = "bluechat";
     private static final String KEY_SKIPPED = "update_skipped";
     private static final String KEY_CHECKED_AT = "update_checked_at";
     private static final String KEY_PENDING = "update_pending";
@@ -149,7 +149,7 @@ final class Updater {
         }
         // Actualizada (desde la app o instalando el APK a mano): las novedades una vez por versión
         if (!seen.isEmpty() && compare(BuildConfig.VERSION_NAME, seen) > 0) {
-            showWhatsNew(activity, "Zer0Code se ha actualizado a la versión " + BuildConfig.VERSION_NAME);
+            showWhatsNew(activity, "BlueChat se ha actualizado a la versión " + BuildConfig.VERSION_NAME);
             return true;
         }
         return false;
@@ -179,7 +179,7 @@ final class Updater {
                     // Una comprobación automática no tapa otra hoja (por ejemplo, las novedades tras actualizar)
                     if (newer && !manual && current.get() != null) return;
                     if (newer && (manual || !skipped)) offer(activity, found);
-                    else if (manual) Toast.makeText(activity, "Zer0Code " + BuildConfig.VERSION_NAME + " es la última versión", Toast.LENGTH_LONG).show();
+                    else if (manual) Toast.makeText(activity, "BlueChat " + BuildConfig.VERSION_NAME + " es la última versión", Toast.LENGTH_LONG).show();
                 });
             } catch (final Exception e) {
                 if (manual) MAIN.post(() -> Toast.makeText(activity, "No se pudo comprobar las actualizaciones", Toast.LENGTH_LONG).show());
@@ -193,7 +193,7 @@ final class Updater {
             connection.setConnectTimeout(10000);
             connection.setReadTimeout(15000);
             connection.setRequestProperty("Accept", "application/vnd.github+json");
-            connection.setRequestProperty("User-Agent", "Zer0Code-Android/" + BuildConfig.VERSION_NAME);
+            connection.setRequestProperty("User-Agent", "BlueChat-Android/" + BuildConfig.VERSION_NAME);
             int code = connection.getResponseCode();
             if (code != 200) throw new java.io.IOException("GitHub respondió " + code);
             ByteArrayOutputStream out = new ByteArrayOutputStream();
@@ -622,7 +622,7 @@ final class Updater {
                 String expected = expectedHash(release.sumsUrl, release.apkName);
                 if (expected == null) throw new java.io.IOException("El release no incluye la suma de comprobación del APK");
 
-                File file = new File(dir, "zer0code-" + release.version + ".apk");
+                File file = new File(dir, "bluechat-" + release.version + ".apk");
                 String got = downloadTo(release.apkUrl, file, release.apkSize, sheet);
                 if (!expected.equalsIgnoreCase(got)) {
                     //noinspection ResultOfMethodCallIgnored
@@ -659,7 +659,7 @@ final class Updater {
             connection.setConnectTimeout(15000);
             connection.setReadTimeout(30000);
             connection.setInstanceFollowRedirects(true);
-            connection.setRequestProperty("User-Agent", "Zer0Code-Android/" + BuildConfig.VERSION_NAME);
+            connection.setRequestProperty("User-Agent", "BlueChat-Android/" + BuildConfig.VERSION_NAME);
             int code = connection.getResponseCode();
             if (code != 200) throw new java.io.IOException("GitHub respondió " + code);
             final long total = size > 0 ? size : connection.getContentLengthLong();
@@ -722,12 +722,12 @@ final class Updater {
             pendingFile = file;
             pendingSheet = sheet;
             pendingVersion = version;
-            sheet.setStatus("Permite «Instalar apps desconocidas» para Zer0Code y vuelve a la app: la instalación seguirá sola.", false);
+            sheet.setStatus("Permite «Instalar apps desconocidas» para BlueChat y vuelve a la app: la instalación seguirá sola.", false);
             Intent settings = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + activity.getPackageName()));
             try {
                 activity.startActivity(settings);
             } catch (Exception e) {
-                failed(sheet, "Activa «Instalar apps desconocidas» para Zer0Code en los ajustes de Android y vuelve a intentarlo.");
+                failed(sheet, "Activa «Instalar apps desconocidas» para BlueChat en los ajustes de Android y vuelve a intentarlo.");
             }
             return;
         }
@@ -751,7 +751,7 @@ final class Updater {
         } else {
             pendingFile = null;
             pendingSheet = null;
-            failed(sheet, "Sin el permiso de instalar apps, Zer0Code no puede actualizarse sola. Actívalo y pulsa «Reintentar».");
+            failed(sheet, "Sin el permiso de instalar apps, BlueChat no puede actualizarse sola. Actívalo y pulsa «Reintentar».");
         }
     }
 
@@ -767,7 +767,7 @@ final class Updater {
             if (Build.VERSION.SDK_INT >= 31) params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
             int sessionId = installer.createSession(params);
             try (PackageInstaller.Session session = installer.openSession(sessionId)) {
-                try (InputStream in = new FileInputStream(file); OutputStream out = session.openWrite("zer0code.apk", 0, file.length())) {
+                try (InputStream in = new FileInputStream(file); OutputStream out = session.openWrite("bluechat.apk", 0, file.length())) {
                     byte[] buffer = new byte[65536];
                     int n;
                     while ((n = in.read(buffer)) > 0) out.write(buffer, 0, n);
@@ -810,7 +810,7 @@ final class Updater {
                 Intent resultIntent = new Intent(ACTION_INSTALL_RESULT).setPackage(app.getPackageName());
                 int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
                 session.commit(PendingIntent.getBroadcast(app, sessionId, resultIntent, flags).getIntentSender());
-                sheet.setStatus("Instalando… Zer0Code se cerrará un momento: vuelve a abrirla y ya tendrás la versión nueva.", false);
+                sheet.setStatus("Instalando… BlueChat se cerrará un momento: vuelve a abrirla y ya tendrás la versión nueva.", false);
             }
         } catch (Exception e) {
             failed(sheet, "No se pudo instalar: " + e.getMessage());
@@ -825,7 +825,7 @@ final class Updater {
             case PackageInstaller.STATUS_FAILURE_CONFLICT:
             case PackageInstaller.STATUS_FAILURE_INCOMPATIBLE:
                 return "Android no deja instalar la versión nueva encima de esta: la app instalada está firmada con otra clave "
-                        + "(por ejemplo, una versión de prueba). Desinstala Zer0Code e instala el APK de GitHub una vez; "
+                        + "(por ejemplo, una versión de prueba). Desinstala BlueChat e instala el APK de GitHub una vez; "
                         + "a partir de ahí se actualizará sola."
                         + (detail == null ? "" : "\n\n(" + detail + ")");
             case PackageInstaller.STATUS_FAILURE_STORAGE:

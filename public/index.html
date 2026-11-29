@@ -3,23 +3,23 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>Zer0Code</title>
+  <title>BlueChat</title>
   <meta name="description" content="Claude, ChatGPT y Gemini desde el navegador y el móvil">
   <meta name="theme-color" content="#fafafa">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="icon" type="image/svg+xml" href="favicon.svg?v=4">
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=4">
-  <meta name="apple-mobile-web-app-title" content="Zer0Code">
+  <meta name="apple-mobile-web-app-title" content="BlueChat">
   <link rel="manifest" href="manifest.json?v=4">
 
   <!-- Tema, acento y fuente guardados: se aplican antes de pintar para evitar parpadeos -->
   <script>
-    // Migración ClaudeZer0 -> Zer0Code: conserva sesión y ajustes guardados en el navegador
+    // Migración ClaudeZer0 -> BlueChat: conserva sesión y ajustes guardados en el navegador
     try {
       Object.keys(localStorage).forEach(function (k) {
         if (k.indexOf('claudezer0_') === 0) {
-          var nk = 'zer0code_' + k.slice(11);
+          var nk = 'bluechat_' + k.slice(11);
           if (localStorage.getItem(nk) === null) localStorage.setItem(nk, localStorage.getItem(k));
           localStorage.removeItem(k);
         }
@@ -28,17 +28,17 @@
     (function () {
       var root = document.documentElement;
       try {
-        var theme = localStorage.getItem('zer0code_theme') || 'light';
+        var theme = localStorage.getItem('bluechat_theme') || 'light';
         if (theme === 'system') {
           theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
         }
         root.dataset.theme = theme;
-        var accent = localStorage.getItem('zer0code_accent');
+        var accent = localStorage.getItem('bluechat_accent');
         root.dataset.accent = !accent || accent === 'terracotta' || accent === 'ocean' ? 'zero' : accent;
-        root.dataset.chatFont = localStorage.getItem('zer0code_chat_font') || 'sans';
-        if (localStorage.getItem('zer0code_sidebar_collapsed') === '1') root.classList.add('sidebar-collapsed');
+        root.dataset.chatFont = localStorage.getItem('bluechat_chat_font') || 'sans';
+        if (localStorage.getItem('bluechat_sidebar_collapsed') === '1') root.classList.add('sidebar-collapsed');
         // Hay sesión guardada: no enseñar el login mientras se comprueba (evita el parpadeo al recargar)
-        if (localStorage.getItem('zer0code_token')) root.classList.add('auth-pending');
+        if (localStorage.getItem('bluechat_token')) root.classList.add('auth-pending');
       } catch (e) {
         root.dataset.theme = 'light';
       }
@@ -106,7 +106,7 @@
       <div class="claude-star-logo brand-logo">
         <svg><use href="#i-logo"/></svg>
       </div>
-      <h1 class="login-title">Zer0Code</h1>
+      <h1 class="login-title">BlueChat</h1>
       <p class="login-desc">Introduce las credenciales configuradas en tu archivo <code>.env</code> para acceder desde este dispositivo.</p>
 
       <form id="login-form" autocomplete="on">
@@ -127,7 +127,7 @@
         </button>
       </form>
       <div class="login-footer-hint">
-        Configurable en <code>.env</code> (ZER0CODE_USER y ZER0CODE_PASSWORD)
+        Configurable en <code>.env</code> (BLUECHAT_USER y BLUECHAT_PASSWORD)
       </div>
     </div>
 
@@ -169,7 +169,7 @@
           <svg><use href="#i-panel"/></svg>
         </button>
         <span class="brand-mark brand-logo"><svg><use href="#i-logo"/></svg></span>
-        <span class="brand-text">Zer0Code</span>
+        <span class="brand-text">BlueChat</span>
       </div>
 
       <label class="sidebar-search" for="sidebar-search-input">
@@ -755,7 +755,7 @@
         <section class="pz-section">
           <span class="pz-label">Color de acento</span>
           <div class="pz-swatches" id="pz-accent">
-            <button type="button" data-value="zero" title="Zer0" style="--swatch:#5b5bf6"></button>
+            <button type="button" data-value="zero" title="Blue" style="--swatch:#5b5bf6"></button>
             <button type="button" data-value="cyan" title="Cian" style="--swatch:#0e9fb3"></button>
             <button type="button" data-value="forest" title="Bosque" style="--swatch:#16a34a"></button>
             <button type="button" data-value="violet" title="Violeta" style="--swatch:#9b5cf6"></button>
@@ -831,7 +831,7 @@
           <input type="password" id="security-confirm" class="pz-input" placeholder="Repite la nueva contraseña" required minlength="8" autocomplete="new-password">
           <div class="key-status-box" id="security-status" style="display: none;"></div>
           <div><button type="submit" class="btn-primary-terracotta">Cambiar contraseña</button></div>
-          <p class="pz-hint">Al cambiarla se cierra la sesión en el resto de dispositivos. <span id="security-recovery-hint">Si la olvidas, pon una nueva en <code>ZER0CODE_PASSWORD</code> del <code>.env</code> y reinicia el servidor.</span></p>
+          <p class="pz-hint">Al cambiarla se cierra la sesión en el resto de dispositivos. <span id="security-recovery-hint">Si la olvidas, pon una nueva en <code>BLUECHAT_PASSWORD</code> del <code>.env</code> y reinicia el servidor.</span></p>
         </form>
 
         <section class="pz-section">

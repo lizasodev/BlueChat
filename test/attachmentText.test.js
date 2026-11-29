@@ -39,9 +39,9 @@ test('extrae celdas de Excel con cadenas compartidas', () => {
 });
 
 test('extrae texto de un PDF con stream comprimido', () => {
-  const c = zlib.deflateSync(Buffer.from('BT (Hola PDF desde Zer0Code) Tj ET'));
+  const c = zlib.deflateSync(Buffer.from('BT (Hola PDF desde BlueChat) Tj ET'));
   const buf = Buffer.concat([Buffer.from(`%PDF-1.4\n<< /Length ${c.length} /Filter /FlateDecode >>\nstream\n`), c, Buffer.from('\nendstream\n')]);
-  assert.equal(extractText('x.pdf', buf), 'Hola PDF desde Zer0Code');
+  assert.equal(extractText('x.pdf', buf), 'Hola PDF desde BlueChat');
 });
 
 test('un archivo corrupto no rompe nada', () => {

@@ -29,7 +29,7 @@ function solicitar(puerto, ruta) {
 }
 
 test('vendor: servidor real, lista cerrada de archivos y bibliotecas locales', { timeout: 30000 }, async (t) => {
-  const temporal = await mkdtemp(path.join(os.tmpdir(), 'zer0code-vendor-'));
+  const temporal = await mkdtemp(path.join(os.tmpdir(), 'bluechat-vendor-'));
   t.after(() => rm(temporal, { recursive: true, force: true }));
   const reserva = net.createServer();
   reserva.listen(0, '127.0.0.1');
@@ -38,7 +38,7 @@ test('vendor: servidor real, lista cerrada de archivos y bibliotecas locales', {
   await new Promise((resolve, reject) => reserva.close((error) => error ? reject(error) : resolve()));
   const envFile = path.join(temporal, '.env');
   await writeFile(envFile, `PORT=${puerto}\nHOST=127.0.0.1\n`);
-  const env = { ...process.env, ZER0CODE_DATA_DIR: temporal, ZER0CODE_ENV_FILE: envFile };
+  const env = { ...process.env, BLUECHAT_DATA_DIR: temporal, BLUECHAT_ENV_FILE: envFile };
   delete env.PORT;
   delete env.HOST;
   const hijo = spawn(process.execPath, ['server/index.js'], { cwd: raiz, env, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -96,10 +96,10 @@ test('vendor: servidor real, lista cerrada de archivos y bibliotecas locales', {
   }
   // Todos los scripts de la página son del propio servidor: ninguno de un CDN ni de otro origen
   // Con un DOM real: también cuenta src entre comillas simples o sin comillas
-  const documento = new JSDOM(pagina.body, { url: 'http://zer0code.local/' }).window.document;
+  const documento = new JSDOM(pagina.body, { url: 'http://bluechat.local/' }).window.document;
   const fuentes = [...documento.querySelectorAll('script[src]')].map(script => script.getAttribute('src'));
   assert.ok(fuentes.length > 0, 'la página debe cargar sus scripts');
   for (const fuente of fuentes) {
-    assert.equal(new URL(fuente, 'http://zer0code.local/').origin, 'http://zer0code.local', `script externo: ${fuente}`);
+    assert.equal(new URL(fuente, 'http://bluechat.local/').origin, 'http://bluechat.local', `script externo: ${fuente}`);
   }
 });

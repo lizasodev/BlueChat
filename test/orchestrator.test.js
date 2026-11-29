@@ -5,7 +5,7 @@ import os from 'os';
 import path from 'path';
 
 // Los módulos del servidor crean carpetas de datos al cargarse: que sea en una temporal
-process.env.ZER0CODE_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'zer0code-test-'));
+process.env.BLUECHAT_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'bluechat-test-'));
 const orch = await import('../server/orchestrator.js');
 
 const claude = (id, extra = {}) => ({ id, name: id, provider: undefined, ...extra });
@@ -100,7 +100,7 @@ test('reviewerPermissionPolicy: solo lectura', () => {
 });
 
 test('controlador: revisa en vivo, hace la final y respeta la cancelación', async () => {
-  process.env.ZER0CODE_REVIEW_QUIET_MS = '30';
+  process.env.BLUECHAT_REVIEW_QUIET_MS = '30';
   const reviews = [];
   const updates = [];
   const runs = [];

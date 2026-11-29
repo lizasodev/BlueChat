@@ -4,19 +4,19 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'zer0code-login-ip-'));
-const previousDataDir = process.env.ZER0CODE_DATA_DIR;
-process.env.ZER0CODE_DATA_DIR = directory;
+const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'bluechat-login-ip-'));
+const previousDataDir = process.env.BLUECHAT_DATA_DIR;
+process.env.BLUECHAT_DATA_DIR = directory;
 // paths.js fija el directorio al importarse: auth debe cargarse después de configurar el entorno.
 const { clientIp, login, logout } = await import('../server/auth.js');
-const username = process.env.ZER0CODE_USER || 'admin';
-const password = process.env.ZER0CODE_PASSWORD || 'zer0code';
+const username = process.env.BLUECHAT_USER || 'admin';
+const password = process.env.BLUECHAT_PASSWORD || 'bluechat';
 const wrongPassword = `${password}-incorrecta`;
 
 after(() => {
   fs.rmSync(directory, { recursive: true, force: true });
-  if (previousDataDir === undefined) delete process.env.ZER0CODE_DATA_DIR;
-  else process.env.ZER0CODE_DATA_DIR = previousDataDir;
+  if (previousDataDir === undefined) delete process.env.BLUECHAT_DATA_DIR;
+  else process.env.BLUECHAT_DATA_DIR = previousDataDir;
 });
 
 function request(peer, headers = {}) {

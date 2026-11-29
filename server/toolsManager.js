@@ -13,11 +13,11 @@ import { Readable, Transform } from 'stream';
 import { pipeline } from 'stream/promises';
 import { DATA_DIR, projectRoot } from './paths.js';
 
-const REGISTRY = process.env.ZER0CODE_NPM_REGISTRY || 'https://registry.npmjs.org';
+const REGISTRY = process.env.BLUECHAT_NPM_REGISTRY || 'https://registry.npmjs.org';
 export const TOOLS_DIR = path.join(DATA_DIR, 'tools');
 const isWin = process.platform === 'win32';
 
-// Versiones probadas con Zer0Code: las de package.json (optionalDependencies)
+// Versiones probadas con BlueChat: las de package.json (optionalDependencies)
 function pinnedVersions() {
   try {
     const pkg = JSON.parse(fs.readFileSync(path.join(projectRoot, 'package.json'), 'utf-8'));
@@ -113,7 +113,7 @@ export const TOOL_IDS = Object.keys(SPECS).filter(id => SPECS[id]);
 const toolDir = (id) => path.join(TOOLS_DIR, id);
 function readManifest(id) {
   try {
-    return JSON.parse(fs.readFileSync(path.join(toolDir(id), 'zer0code-tool.json'), 'utf-8'));
+    return JSON.parse(fs.readFileSync(path.join(toolDir(id), 'bluechat-tool.json'), 'utf-8'));
   } catch {
     return null;
   }
@@ -317,7 +317,7 @@ function writeLauncher(dir, spec) {
 
 /** Ejecuta el instalador oficial (descargado por HTTPS desde el dominio del fabricante) */
 async function runOfficialInstaller(id, spec) {
-  const staging = fs.mkdtempSync(path.join(os.tmpdir(), `zer0code-${id}-`));
+  const staging = fs.mkdtempSync(path.join(os.tmpdir(), `bluechat-${id}-`));
   try {
     const res = await fetch(spec.installer.url, { redirect: 'follow', signal: AbortSignal.timeout(30000) });
     if (!res.ok) throw new Error(`No se pudo descargar el instalador (${res.status})`);
@@ -396,7 +396,7 @@ export async function installTool(id) {
 
     if (spec.launcher) writeLauncher(staging, spec);
     if (!fs.existsSync(path.join(staging, spec.entry))) throw new Error(`El paquete no trae ${spec.entry}`);
-    fs.writeFileSync(path.join(staging, 'zer0code-tool.json'), JSON.stringify({ id, package: name, version, entry: spec.entry, installedAt: Date.now() }, null, 2));
+    fs.writeFileSync(path.join(staging, 'bluechat-tool.json'), JSON.stringify({ id, package: name, version, entry: spec.entry, installedAt: Date.now() }, null, 2));
 
     // Cambio atómico: la versión anterior (si había) se borra después
     const dir = toolDir(id);

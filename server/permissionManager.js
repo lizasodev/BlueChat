@@ -30,7 +30,7 @@ export function registerTask({ owner, chatId, check = () => null, auto = null, a
 }
 
 /**
- * Herramientas propias de Zer0Code (p. ej. crear un proyecto) llamadas desde el servidor MCP de la tarea.
+ * Herramientas propias de BlueChat (p. ej. crear un proyecto) llamadas desde el servidor MCP de la tarea.
  * Solo las tareas registradas con `actions` (el desarrollador, no el revisor) pueden usarlas.
  */
 export async function runTaskAction(secret, name, args) {

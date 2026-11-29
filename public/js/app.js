@@ -1,11 +1,11 @@
 import { renderMarkdown, escapeHtml } from './markdown.js?v=pdf-download-2';
 
 // ==========================================================================
-// Zer0Code - Cliente web propio con Auth .env e Historial
+// BlueChat - Cliente web propio con Auth .env e Historial
 // ==========================================================================
 
-let authToken = localStorage.getItem('zer0code_token') || null;
-let currentUsername = localStorage.getItem('zer0code_user') || 'admin';
+let authToken = localStorage.getItem('bluechat_token') || null;
+let currentUsername = localStorage.getItem('bluechat_user') || 'admin';
 // Rol, modos y carpetas permitidas del usuario (los envía el servidor)
 let currentUser = null;
 let identityProfile = null;
@@ -49,8 +49,8 @@ function writePref(key, value) {
   }
 }
 
-let selectedEffort = readPref('zer0code_effort', 'auto');
-let selectedOutputStyle = readPref('zer0code_output_style', 'default');
+let selectedEffort = readPref('bluechat_effort', 'auto');
+let selectedOutputStyle = readPref('bluechat_output_style', 'default');
 let incognitoMode = false;
 let incognitoSessionId = null;
 let sessionFilter = '';
@@ -193,7 +193,7 @@ function sanitizeStoredModel(id) {
   return id;
 }
 
-let selectedModel = sanitizeStoredModel(localStorage.getItem('zer0code_model'));
+let selectedModel = sanitizeStoredModel(localStorage.getItem('bluechat_model'));
 
 // DOM Elements: Workspace Modal
 const workspaceModal = document.getElementById('workspace-modal');
@@ -211,7 +211,7 @@ const btnCreateFolder = document.getElementById('btn-create-folder');
 
 // DOM Elements: Modo Hoster/Client & Key Modal
 let appMode = 'Hoster';
-let clientApiKey = localStorage.getItem('zer0code_client_key') || '';
+let clientApiKey = localStorage.getItem('bluechat_client_key') || '';
 let serverAuthInfo = null;
 
 const btnModeIndicator = document.getElementById('btn-mode-indicator');
@@ -269,11 +269,11 @@ let pendingLoginPassword = null;
 function setCurrentUsername(name) {
   if (name !== currentUsername) identityProfile = null;
   currentUsername = name;
-  localStorage.setItem('zer0code_user', name);
+  localStorage.setItem('bluechat_user', name);
 }
 
 function clearAuthToken() {
-  localStorage.removeItem('zer0code_token');
+  localStorage.removeItem('bluechat_token');
   authToken = null;
   identityProfile = null;
   providerUsageData = null;
@@ -369,7 +369,7 @@ loginForm.addEventListener('submit', async (e) => {
     if (data.success) {
       authToken = data.token;
       setCurrentUsername(data.username);
-      localStorage.setItem('zer0code_token', authToken);
+      localStorage.setItem('bluechat_token', authToken);
       loginPassword.value = '';
       if (data.mustChangePassword) {
         pendingLoginPassword = password;
@@ -711,7 +711,7 @@ async function loadSessions() {
 }
 
 // --- Lista de chats (estilo ChatGPT): fijados arriba, «Recientes» plegable y archivados al final ---
-let recentsCollapsed = readPref('zer0code_recents_collapsed', '') === '1';
+let recentsCollapsed = readPref('bluechat_recents_collapsed', '') === '1';
 let archivedOpen = false;
 let sessionMenuEl = null;
 
@@ -917,7 +917,7 @@ function renderSessionsList(sessions) {
   header.innerHTML = '<span>Recientes</span><svg><use href="#i-chevron-down"/></svg>';
   header.addEventListener('click', () => {
     recentsCollapsed = !recentsCollapsed;
-    writePref('zer0code_recents_collapsed', recentsCollapsed ? '1' : '');
+    writePref('bluechat_recents_collapsed', recentsCollapsed ? '1' : '');
     renderSessionsList(lastSessionsList);
   });
   sessionsList.appendChild(header);
@@ -1235,7 +1235,7 @@ function startStreamingAssistant() {
   row.innerHTML = `
     <div class="assistant-head">
       <div class="claude-avatar-mini brand-logo"><svg><use href="#i-logo"/></svg></div>
-      <span class="assistant-name">Zer0</span>
+      <span class="assistant-name">Blue</span>
     </div>
     <div class="msg-bubble">
       <details class="claude-thinking" style="display: none;">
@@ -1274,7 +1274,7 @@ function appendAssistantMsgStatic(msg) {
   row.innerHTML = `
     <div class="assistant-head">
       <div class="claude-avatar-mini brand-logo"><svg><use href="#i-logo"/></svg></div>
-      <span class="assistant-name">Zer0</span>
+      <span class="assistant-name">Blue</span>
     </div>
     <div class="msg-bubble">
       ${thinkingHtml}
@@ -1310,7 +1310,7 @@ function renderAssistantCard(htmlContent) {
   row.innerHTML = `
     <div class="assistant-head">
       <div class="claude-avatar-mini brand-logo"><svg><use href="#i-logo"/></svg></div>
-      <span class="assistant-name">Zer0</span>
+      <span class="assistant-name">Blue</span>
     </div>
     <div class="msg-bubble">
       <div class="text-body">${htmlContent}</div>
@@ -1539,13 +1539,13 @@ function handleSlashMode(arg) {
 
   // Interactive card
   const cardId = 'mode-card-' + Date.now();
-  const currentMode = permissionMode ? permissionMode.value : (localStorage.getItem('zer0code_mode') || 'auto');
+  const currentMode = permissionMode ? permissionMode.value : (localStorage.getItem('bluechat_mode') || 'auto');
   let buttonsHtml = '';
   const modeDescriptions = {
-    'acceptEdits': 'Recomendado: Zer0 edita y crea archivos automáticamente.',
-    'auto': 'Autónomo total: Zer0 ejecuta herramientas y comandos sin confirmación.',
-    'plan': 'Solo planificación: Zer0 analiza y diseña soluciones sin modificar código.',
-    'manual': 'Control manual: Zer0 solicita confirmación antes de cada herramienta.'
+    'acceptEdits': 'Recomendado: Blue edita y crea archivos automáticamente.',
+    'auto': 'Autónomo total: Blue ejecuta herramientas y comandos sin confirmación.',
+    'plan': 'Solo planificación: Blue analiza y diseña soluciones sin modificar código.',
+    'manual': 'Control manual: Blue solicita confirmación antes de cada herramienta.'
   };
 
   modeKeys.forEach(k => {
@@ -1595,7 +1595,7 @@ function handleSlashMode(arg) {
 
 function handleSlashStatus() {
   const currentInfo = getModelInfo(selectedModel);
-  const curMode = permissionMode ? permissionMode.value : (localStorage.getItem('zer0code_mode') || 'auto');
+  const curMode = permissionMode ? permissionMode.value : (localStorage.getItem('bluechat_mode') || 'auto');
   const modeInfo = EXECUTION_MODES[curMode] || { label: curMode };
 
   const keyStatusText = clientApiKey
@@ -1606,7 +1606,7 @@ function handleSlashStatus() {
     <div class="interactive-card">
       <div class="interactive-card-title">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
-        <span>Estado del Sistema Zer0Code</span>
+        <span>Estado del Sistema BlueChat</span>
       </div>
       <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:10px; margin-top:10px; font-size:0.82rem;">
         <div style="background:var(--bg-input); padding:10px; border-radius:8px; border:1px solid var(--border-subtle);">
@@ -1820,7 +1820,7 @@ async function sendPrompt(customPrompt, { skipPlanCheck = false } = {}) {
       apiKey: clientApiKey || null,
       effort: effectiveEffort(),
       outputStyle: selectedOutputStyle !== 'default' ? selectedOutputStyle : null,
-      customInstructions: readPref('zer0code_custom_instructions', '') || null,
+      customInstructions: readPref('bluechat_custom_instructions', '') || null,
       incognito: incognitoMode
     }));
   }
@@ -2054,7 +2054,7 @@ function setRunning(running) {
   mainApp.classList.toggle('is-running', running);
   if (running) {
     if (statusIndicator) statusIndicator.className = 'status-indicator busy';
-    if (statusText) statusText.textContent = 'Zer0 trabajando';
+    if (statusText) statusText.textContent = 'Blue trabajando';
     if (btnModelTrigger) btnModelTrigger.classList.add('working');
     btnSend.style.display = 'none';
     btnStop.style.display = 'flex';
@@ -2364,9 +2364,9 @@ function handleSaveKey() {
 
   clientApiKey = inputKey;
   if (clientApiKey) {
-    localStorage.setItem('zer0code_client_key', clientApiKey);
+    localStorage.setItem('bluechat_client_key', clientApiKey);
   } else {
-    localStorage.removeItem('zer0code_client_key');
+    localStorage.removeItem('bluechat_client_key');
   }
 
   updateModeUI();
@@ -2375,7 +2375,7 @@ function handleSaveKey() {
 
 function handleDeleteKey() {
   clientApiKey = '';
-  localStorage.removeItem('zer0code_client_key');
+  localStorage.removeItem('bluechat_client_key');
   if (clientApiKeyInput) clientApiKeyInput.value = '';
   if (btnDeleteKey) btnDeleteKey.style.display = 'none';
   if (keyValidationStatus) {
@@ -2760,7 +2760,7 @@ function refreshModelSelectionMarks() {
 
 function setModel(modelId) {
   selectedModel = modelId;
-  writePref('zer0code_model', modelId);
+  writePref('bluechat_model', modelId);
   updateModelTrigger();
   refreshModelSelectionMarks();
   renderEffortOptions();
@@ -2836,7 +2836,7 @@ async function deleteCustomModel(id) {
     if (data.success) {
       if (selectedModel === id) {
         selectedModel = DEFAULT_MODEL_ID;
-        localStorage.setItem('zer0code_model', selectedModel);
+        localStorage.setItem('bluechat_model', selectedModel);
       }
       await loadModels();
       showToast('Modelo eliminado');
@@ -2990,15 +2990,15 @@ function setupEventListeners() {
 }
 
 function initModelAndMode() {
-  const rawModel = sanitizeStoredModel(localStorage.getItem('zer0code_model'));
+  const rawModel = sanitizeStoredModel(localStorage.getItem('bluechat_model'));
   const modelInfo = getModelInfo(rawModel);
   setModel(modelInfo.id, modelInfo.name, modelInfo.tag);
   renderModelDropdown();
 
-  let savedMode = localStorage.getItem('zer0code_mode') || 'auto';
+  let savedMode = localStorage.getItem('bluechat_mode') || 'auto';
   if (savedMode === 'acceptEdits') {
     savedMode = 'auto';
-    localStorage.setItem('zer0code_mode', savedMode);
+    localStorage.setItem('bluechat_mode', savedMode);
   }
   const modeInfo = EXECUTION_MODES[savedMode] || EXECUTION_MODES['auto'];
   setPermissionMode(savedMode, modeInfo.icon, modeInfo.label);
@@ -3020,7 +3020,7 @@ function applyAllowedModes() {
 }
 
 function setPermissionMode(modeValue, modeIcon, modeLabel) {
-  localStorage.setItem('zer0code_mode', modeValue);
+  localStorage.setItem('bluechat_mode', modeValue);
   if (permissionMode) permissionMode.value = modeValue;
   const info = EXECUTION_MODES[modeValue] || { icon: modeIcon || '', label: modeLabel || modeValue };
   if (currentModeIcon) currentModeIcon.innerHTML = info.icon;
@@ -3092,8 +3092,8 @@ function setupDropdowns() {
 // lista en el centro, razonamiento a la derecha. Favoritos con estrella y Ctrl 1…9.
 // En móvil se abre como hoja inferior.
 // ==========================================================================
-const MP_FAV_KEY = 'zer0code_fav_models';
-const MP_TAB_KEY = 'zer0code_model_tab';
+const MP_FAV_KEY = 'bluechat_fav_models';
+const MP_TAB_KEY = 'bluechat_model_tab';
 const MP_PROVIDERS = [
   { id: 'codex', label: 'ChatGPT', icon: 'openai' },
   { id: 'claude', label: 'Claude', icon: 'claude' },
@@ -3254,7 +3254,7 @@ function openModelPicker() {
     if (!t) return;
     if (t.dataset.tab) { tab = t.dataset.tab; writePref(MP_TAB_KEY, tab); search.value = ''; active = -1; draw(); if (!mobileQuery.matches) search.focus(); }
     else if (t.dataset.fav) { mpToggleFavorite(t.dataset.fav); drawList(); }
-    else if (t.dataset.effort) { selectedEffort = t.dataset.effort; writePref('zer0code_effort', selectedEffort); renderEffortOptions(); updateModelTrigger(); drawEffort(); }
+    else if (t.dataset.effort) { selectedEffort = t.dataset.effort; writePref('bluechat_effort', selectedEffort); renderEffortOptions(); updateModelTrigger(); drawEffort(); }
     else if (t.dataset.backend) { if (providersStatus.gemini?.backend !== t.dataset.backend) { await setGeminiBackend(t.dataset.backend); draw(); } }
     else if (t.dataset.act === 'add') { closeModelPicker(); openCustomModelModal(); }
     else if (t.dataset.act === 'sync') { closeModelPicker(); handleSyncModels(); }
@@ -3331,7 +3331,7 @@ function syncEmptyState() {
   const empty = emptyState.style.display !== 'none';
   mainApp.classList.toggle('main-app-empty', empty);
   mainApp.classList.toggle('is-chat', !empty);
-  promptInput.placeholder = empty ? '¿En qué puedo ayudarte hoy?' : 'Responde a Zer0…';
+  promptInput.placeholder = empty ? '¿En qué puedo ayudarte hoy?' : 'Responde a Blue…';
   updateTopTitle();
 }
 
@@ -3381,7 +3381,7 @@ function updateGreeting() {
   applyStarters();
   const greeting = document.getElementById('greeting-text');
   if (!greeting) return;
-  const name = identityProfile?.displayName || readPref('zer0code_display_name', '').trim();
+  const name = identityProfile?.displayName || readPref('bluechat_display_name', '').trim();
   if (incognitoMode) {
     greeting.textContent = 'Chat incógnito';
   } else {
@@ -3399,7 +3399,7 @@ function defaultGreeting(name) {
 }
 
 function updateUserIdentity() {
-  const name = identityProfile?.displayName || readPref('zer0code_display_name', '').trim() || currentUsername || 'Usuario';
+  const name = identityProfile?.displayName || readPref('bluechat_display_name', '').trim() || currentUsername || 'Usuario';
   if (userDisplayName) userDisplayName.textContent = name;
   if (userAvatarLetter) {
     const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w.charAt(0)).join('');
@@ -3483,7 +3483,7 @@ function renderProviderUsage() {
     const windows = [['Sesión', quota.session], ['Semana', quota.weekly]].filter(([, value]) => value);
     const limits = quota.available ? windows.map(([label, value]) => quotaBarHtml(label, value)).join('') : `<p>${escapeHtml(quota.message)}</p>`;
     const tokens = usage.tokensAvailable ? `${formatTokens(usage.totalTokens)} tokens` : 'tokens no disponibles';
-    return `<article class="provider-usage-card"><h4>${escapeHtml(provider.name)} <small>${escapeHtml(provider.cli)}</small></h4>${limits}${quota.scopeLabel ? `<p>${escapeHtml(quota.scopeLabel)}</p>` : ''}<p>Tu uso en Zer0Code: ${usage.responses} ejecuciones (incluye revisiones) · ${tokens}</p>${usage.note ? `<p>${escapeHtml(usage.note)}</p>` : ''}</article>`;
+    return `<article class="provider-usage-card"><h4>${escapeHtml(provider.name)} <small>${escapeHtml(provider.cli)}</small></h4>${limits}${quota.scopeLabel ? `<p>${escapeHtml(quota.scopeLabel)}</p>` : ''}<p>Tu uso en BlueChat: ${usage.responses} ejecuciones (incluye revisiones) · ${tokens}</p>${usage.note ? `<p>${escapeHtml(usage.note)}</p>` : ''}</article>`;
   }).join('');
 }
 
@@ -3538,7 +3538,7 @@ function resolveTheme(choice) {
 }
 
 function applyTheme(choice, { persist = true } = {}) {
-  if (persist) writePref('zer0code_theme', choice);
+  if (persist) writePref('bluechat_theme', choice);
   const resolved = resolveTheme(choice);
   document.documentElement.dataset.theme = resolved;
   const meta = document.querySelector('meta[name="theme-color"]');
@@ -3548,15 +3548,15 @@ function applyTheme(choice, { persist = true } = {}) {
 }
 
 function applyAccent(value, { persist = true } = {}) {
-  // Acentos antiguos que ya no existen: vuelven al de Zer0
+  // Acentos antiguos que ya no existen: vuelven al de Blue
   if (!value || value === 'terracotta' || value === 'ocean') value = 'zero';
-  if (persist) writePref('zer0code_accent', value);
+  if (persist) writePref('bluechat_accent', value);
   document.documentElement.dataset.accent = value;
   document.querySelectorAll('#pz-accent button').forEach(b => b.classList.toggle('active', b.dataset.value === value));
 }
 
 function applyChatFont(value, { persist = true } = {}) {
-  if (persist) writePref('zer0code_chat_font', value);
+  if (persist) writePref('bluechat_chat_font', value);
   document.documentElement.dataset.chatFont = value;
   document.querySelectorAll('#pz-font button').forEach(b => b.classList.toggle('active', b.dataset.value === value));
 }
@@ -3568,12 +3568,12 @@ function openPersonalizeModal() {
   closeAllDropdowns();
   closeMobileSidebar();
   personalizeSnapshot = {
-    theme: readPref('zer0code_theme', 'light'),
-    accent: readPref('zer0code_accent', 'zero'),
-    font: readPref('zer0code_chat_font', 'sans')
+    theme: readPref('bluechat_theme', 'light'),
+    accent: readPref('bluechat_accent', 'zero'),
+    font: readPref('bluechat_chat_font', 'sans')
   };
-  document.getElementById('pz-name').value = identityProfile?.displayName || readPref('zer0code_display_name', '');
-  document.getElementById('pz-instructions').value = readPref('zer0code_custom_instructions', '');
+  document.getElementById('pz-name').value = identityProfile?.displayName || readPref('bluechat_display_name', '');
+  document.getElementById('pz-instructions').value = readPref('bluechat_custom_instructions', '');
   applyTheme(personalizeSnapshot.theme, { persist: false });
   applyAccent(personalizeSnapshot.accent, { persist: false });
   applyChatFont(personalizeSnapshot.font, { persist: false });
@@ -3610,14 +3610,14 @@ async function savePersonalization() {
     if (!response.ok || !result.success) throw new Error(result.error || 'No se pudo guardar el nombre visible.');
     if (currentUsername !== username || !authToken) return;
     identityProfile = result.profile;
-    writePref('zer0code_display_name', '');
+    writePref('bluechat_display_name', '');
   } catch (error) {
     showToast(error.message || 'No se pudo guardar el nombre visible.');
     return;
   } finally {
     saveButton.disabled = false;
   }
-  writePref('zer0code_custom_instructions', document.getElementById('pz-instructions').value.trim());
+  writePref('bluechat_custom_instructions', document.getElementById('pz-instructions').value.trim());
   applyTheme(pick('pz-theme', 'light'));
   applyAccent(pick('pz-accent', 'zero'));
   applyChatFont(pick('pz-font', 'sans'));
@@ -3766,7 +3766,7 @@ function renderEffortOptions() {
     item.addEventListener('click', (e) => {
       e.stopPropagation();
       selectedEffort = opt.value;
-      writePref('zer0code_effort', opt.value);
+      writePref('bluechat_effort', opt.value);
       renderEffortOptions();
       updateModelTrigger();
       closeAllDropdowns();
@@ -3779,7 +3779,7 @@ function renderEffortOptions() {
 
 function setOutputStyle(value) {
   selectedOutputStyle = OUTPUT_STYLE_LABELS[value] ? value : 'default';
-  writePref('zer0code_output_style', selectedOutputStyle);
+  writePref('bluechat_output_style', selectedOutputStyle);
   const label = document.getElementById('current-output-label');
   if (label) label.textContent = OUTPUT_STYLE_LABELS[selectedOutputStyle];
   document.querySelectorAll('.output-option').forEach(opt => {
@@ -4056,7 +4056,7 @@ function renderPlanChip() {
 function notifyPlanThresholds() {
   const data = planLimitsData;
   if (clientApiKey || !data || !data.success) return;
-  const seen = readJsonPref('zer0code_plan_alerts');
+  const seen = readJsonPref('bluechat_plan_alerts');
   let changed = false;
   for (const key of ['session', 'weekly']) {
     const win = data[key];
@@ -4073,7 +4073,7 @@ function notifyPlanThresholds() {
       changed = true;
     }
   }
-  if (changed) writePref('zer0code_plan_alerts', JSON.stringify(seen));
+  if (changed) writePref('bluechat_plan_alerts', JSON.stringify(seen));
 }
 
 function readJsonPref(key) {
@@ -4097,7 +4097,7 @@ function planWarningFor(modelId) {
   if (!/opus|fable/i.test(modelId || '')) return null;
   const sonnet = sonnetAlternative();
   if (!sonnet) return null;
-  if (readPref('zer0code_plan_alert_dismissed', '') === `${win.key}:${win.resetsAt}`) return null;
+  if (readPref('bluechat_plan_alert_dismissed', '') === `${win.key}:${win.resetsAt}`) return null;
   return { win, sonnet };
 }
 
@@ -4141,7 +4141,7 @@ function handlePlanAlertClick(e) {
   const prompt = pendingPlanPrompt;
   if (action === 'send') {
     // No volver a preguntar hasta el siguiente restablecimiento
-    writePref('zer0code_plan_alert_dismissed', alertBox.dataset.window);
+    writePref('bluechat_plan_alert_dismissed', alertBox.dataset.window);
   } else {
     setModel(alertBox.dataset.sonnet);
     showToast(`Modelo: ${shortModelName(getModelInfo(alertBox.dataset.sonnet).name || alertBox.dataset.sonnet)}`);
@@ -4278,7 +4278,7 @@ async function handleResetUsage() {
 // --- Barra lateral -----------------------------------------------------------
 function setSidebarCollapsed(collapsed) {
   document.documentElement.classList.toggle('sidebar-collapsed', collapsed);
-  writePref('zer0code_sidebar_collapsed', collapsed ? '1' : '0');
+  writePref('bluechat_sidebar_collapsed', collapsed ? '1' : '0');
 }
 
 function focusSidebarSearch() {
@@ -4303,9 +4303,9 @@ function setupShell() {
   updateUserIdentity();
   renderEffortOptions();
   setOutputStyle(selectedOutputStyle);
-  applyTheme(readPref('zer0code_theme', 'light'), { persist: false });
+  applyTheme(readPref('bluechat_theme', 'light'), { persist: false });
   darkSchemeQuery.addEventListener('change', () => {
-    if (readPref('zer0code_theme', 'light') === 'system') applyTheme('system', { persist: false });
+    if (readPref('bluechat_theme', 'light') === 'system') applyTheme('system', { persist: false });
   });
   adjustTextareaHeight();
 
@@ -4498,7 +4498,7 @@ function buildPermissionCard(req) {
     <div class="permission-head">
       <svg class="permission-icon"><use href="#i-shield"/></svg>
       <div class="permission-title">
-        <strong>Zer0 pide permiso</strong>
+        <strong>Blue pide permiso</strong>
         <span>${escapeHtml(verb)}${target ? ` <code>${escapeHtml(target)}</code>` : ''}</span>
         ${otherChat ? '<span class="permission-note">En otra conversación</span>' : ''}
       </div>
@@ -4740,11 +4740,11 @@ const isStandalone = () => window.matchMedia('(display-mode: standalone)').match
 const isIos = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 // En la app de Android el contenedor nativo ya deja el hueco de las barras: no duplicar el safe-area
-if (typeof window.Zer0CodeAndroid?.changeServer === 'function') document.documentElement.classList.add('in-android-app');
+if (typeof window.BlueChatAndroid?.changeServer === 'function') document.documentElement.classList.add('in-android-app');
 
-// App de Android (WebView): expone window.Zer0CodeAndroid para volver a la pantalla de elegir servidor
+// App de Android (WebView): expone window.BlueChatAndroid para volver a la pantalla de elegir servidor
 function inAndroidApp() {
-  return typeof window.Zer0CodeAndroid?.changeServer === 'function';
+  return typeof window.BlueChatAndroid?.changeServer === 'function';
 }
 
 if ('serviceWorker' in navigator && window.isSecureContext) {
@@ -4838,24 +4838,24 @@ async function renderAppModal() {
   installBtn.textContent = 'Instalar app';
   delete installBtn.dataset.action;
   const versionSection = document.getElementById('app-version-section');
-  const appVersion = inAndroidApp() && typeof window.Zer0CodeAndroid.appVersion === 'function' ? window.Zer0CodeAndroid.appVersion() : '';
+  const appVersion = inAndroidApp() && typeof window.BlueChatAndroid.appVersion === 'function' ? window.BlueChatAndroid.appVersion() : '';
   if (versionSection) versionSection.hidden = !appVersion;
-  if (appVersion) document.getElementById('app-version-hint').textContent = `Tienes Zer0Code ${appVersion} para Android. Mira qué hay de nuevo y actualiza la app desde aquí.`;
+  if (appVersion) document.getElementById('app-version-hint').textContent = `Tienes BlueChat ${appVersion} para Android. Mira qué hay de nuevo y actualiza la app desde aquí.`;
   if (inAndroidApp()) {
     installHint.textContent = 'Estás usando la app de Android, conectada a este servidor.';
     installBtn.textContent = 'Cambiar de servidor';
     installBtn.dataset.action = 'change-server';
     installBtn.hidden = false;
-    pushHint.innerHTML = 'La app de Android no recibe notificaciones push. Si quieres los avisos, instala Zer0Code desde <strong>Chrome</strong> (menú ⋮ → <em>Instalar aplicación</em>).';
+    pushHint.innerHTML = 'La app de Android no recibe notificaciones push. Si quieres los avisos, instala BlueChat desde <strong>Chrome</strong> (menú ⋮ → <em>Instalar aplicación</em>).';
     pushBtn.hidden = true;
     return;
   }
   if (!window.isSecureContext) {
-    installHint.innerHTML = 'Para instalarla hace falta abrir Zer0Code por <strong>HTTPS</strong>. Instálala en el servidor con <code>bash deploy/install-linux.sh --tailscale</code> y entra por la dirección <code>https://…ts.net</code>.';
+    installHint.innerHTML = 'Para instalarla hace falta abrir BlueChat por <strong>HTTPS</strong>. Instálala en el servidor con <code>bash deploy/install-linux.sh --tailscale</code> y entra por la dirección <code>https://…ts.net</code>.';
   } else if (isStandalone()) {
     installHint.textContent = 'Ya la estás usando como app instalada.';
   } else if (deferredInstallPrompt) {
-    installHint.textContent = 'Añade Zer0Code a tu pantalla de inicio: se abre a pantalla completa, como una app más.';
+    installHint.textContent = 'Añade BlueChat a tu pantalla de inicio: se abre a pantalla completa, como una app más.';
     installBtn.hidden = false;
   } else if (isIos()) {
     installHint.innerHTML = 'En Safari, toca <strong>Compartir</strong> y después <strong>Añadir a pantalla de inicio</strong>. En iPhone las notificaciones solo funcionan desde la app instalada.';
@@ -4876,8 +4876,8 @@ async function renderAppModal() {
     const sub = await currentPushSubscription().catch(() => null);
     const on = !!sub && Notification.permission === 'granted';
     pushHint.textContent = on
-      ? 'Activadas en este dispositivo: te avisa cuando Zer0 termina o necesita permiso y no tienes la app a la vista.'
-      : 'Recibe un aviso cuando Zer0 termine una tarea o necesite tu permiso, aunque tengas la app cerrada.';
+      ? 'Activadas en este dispositivo: te avisa cuando Blue termina o necesita permiso y no tienes la app a la vista.'
+      : 'Recibe un aviso cuando Blue termine una tarea o necesite tu permiso, aunque tengas la app cerrada.';
     pushBtn.textContent = on ? 'Desactivar en este dispositivo' : 'Activar notificaciones';
     pushBtn.dataset.on = on ? '1' : '';
     pushBtn.hidden = false;
@@ -4897,7 +4897,7 @@ function closeAppModal() {
 
 function setupAppInstall() {
   // En la app de Android el menú enseña la versión instalada
-  const androidVersion = inAndroidApp() && typeof window.Zer0CodeAndroid.appVersion === 'function' ? window.Zer0CodeAndroid.appVersion() : '';
+  const androidVersion = inAndroidApp() && typeof window.BlueChatAndroid.appVersion === 'function' ? window.BlueChatAndroid.appVersion() : '';
   const appRowLabel = document.querySelector('#btn-user-app span');
   if (androidVersion && appRowLabel) appRowLabel.textContent = `App y novedades · v${androidVersion}`;
   document.getElementById('btn-user-app')?.addEventListener('click', openAppModal);
@@ -4908,7 +4908,7 @@ function setupAppInstall() {
 
   document.getElementById('btn-app-install')?.addEventListener('click', async (e) => {
     if (e.currentTarget.dataset.action === 'change-server') {
-      window.Zer0CodeAndroid.changeServer();
+      window.BlueChatAndroid.changeServer();
       return;
     }
     if (!deferredInstallPrompt) return;
@@ -4920,8 +4920,8 @@ function setupAppInstall() {
 
   document.getElementById('btn-app-whatsnew')?.addEventListener('click', () => {
     // Apps anteriores sin la hoja de novedades: al menos buscan actualizaciones
-    if (typeof window.Zer0CodeAndroid?.showWhatsNew === 'function') window.Zer0CodeAndroid.showWhatsNew();
-    else window.Zer0CodeAndroid?.checkUpdates?.();
+    if (typeof window.BlueChatAndroid?.showWhatsNew === 'function') window.BlueChatAndroid.showWhatsNew();
+    else window.BlueChatAndroid?.checkUpdates?.();
     closeAppModal();
   });
 

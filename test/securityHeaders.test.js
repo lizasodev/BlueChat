@@ -57,7 +57,7 @@ async function puertoLibre() {
 }
 
 test('seguridad: el servidor real entrega cabeceras, CSP por página y HSTS solo con HTTPS', { timeout: 30000 }, async t => {
-  const temporary = await fs.mkdtemp(path.join(os.tmpdir(), 'zer0code-headers-'));
+  const temporary = await fs.mkdtemp(path.join(os.tmpdir(), 'bluechat-headers-'));
   let child;
   // Una sola limpieza, en orden: primero se para el servidor y después se borra su carpeta
   // (si se borrara antes, el servidor aún podría escribir en ella)
@@ -73,7 +73,7 @@ test('seguridad: el servidor real entrega cabeceras, CSP por página y HSTS solo
   const port = await puertoLibre();
   const envFile = path.join(temporary, '.env');
   await fs.writeFile(envFile, `PORT=${port}\nHOST=127.0.0.1\n`);
-  const env = { ...process.env, ZER0CODE_DATA_DIR: path.join(temporary, 'data'), ZER0CODE_ENV_FILE: envFile, ZER0CODE_OPEN_BROWSER: '0' };
+  const env = { ...process.env, BLUECHAT_DATA_DIR: path.join(temporary, 'data'), BLUECHAT_ENV_FILE: envFile, BLUECHAT_OPEN_BROWSER: '0' };
   delete env.PORT;
   delete env.HOST;
   child = spawn(process.execPath, ['server/index.js'], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'] });
