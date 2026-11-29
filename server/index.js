@@ -940,7 +940,10 @@ app.put('/api/orchestration', requireAuth, (req, res) => {
 
 // Cancelar la tarea del usuario: el desarrollador, el revisor y lo que quedara por hacer
 function cancelOwnerTask(owner) {
-  liveTasks.get(owner)?.controller?.cancel();
+  const live = liveTasks.get(owner);
+  // La tarea cancelada ya no habla con la web: su cierre tardío no debe pisar la siguiente (cola, «Enviar ya»)
+  if (live) live.canceled = true;
+  live?.controller?.cancel();
   const result = cancelActiveTask(owner);
   liveTasks.delete(owner);
   return result;
@@ -1044,6 +1047,9 @@ function startTurn(user, params) {
   const live = { sessionId: currentSession.id, seq: 0, message: assistantMsg, provider, controller: null };
   sendToUser(owner, { type: 'assistant_start', sessionId: currentSession.id, message: assistantMsg });
   liveTasks.set(owner, live);
+  // Eventos de esta tarea; tras cancelarla se descartan
+  const emit = (data) => { if (!live.canceled) emit(data); };
+  const tell = (data) => { if (!live.canceled) sendToUser(owner, data); };
   const endLiveTask = () => {
     if (liveTasks.get(owner)?.message === assistantMsg) liveTasks.delete(owner);
   };
@@ -1155,7 +1161,7 @@ function startTurn(user, params) {
     // El desarrollador ha terminado: esperar a la revisión final antes de dar la tarea por cerrada
     let lastReview = null;
     if (controller) {
-      sendToUser(owner, { type: 'task_phase', sessionId: currentSession.id, phase: 'reviewing' });
+      tell({ type: 'task_phase', sessionId: currentSession.id, phase: 'reviewing' });
       try {
         lastReview = await controller.finish();
       } catch (err) {
@@ -1195,7 +1201,7 @@ function startTurn(user, params) {
     addMessageToSession(currentSession.id, assistantMsg);
 
     const flagged = lastReview?.verdict === 'CAMBIOS';
-    pushIfAway(owner, {
+    if (!live.canceled) pushIfAway(owner, {
       // En incógnito no se muestra nada de la conversación en la pantalla de bloqueo
       title: currentSession.incognito ? `${providerName} ha terminado` : currentSession.title || `${providerName} ha terminado`,
       body: currentSession.incognito
@@ -1205,7 +1211,7 @@ function startTurn(user, params) {
       sessionId: currentSession.id
     });
 
-    sendToUser(owner, {
+    tell({
       type: 'task_completed',
       sessionId: currentSession.id,
       message: assistantMsg,
@@ -1252,13 +1258,13 @@ function startTurn(user, params) {
         if (event.sessionId && liveTasks.get(owner)?.message === assistantMsg) live.providerSessionId = event.sessionId;
         if (event.type === 'text_delta') {
           assistantMsg.text += event.text;
-          sendTaskEvent(owner, { type: 'stream_delta', sessionId: currentSession.id, text: event.text });
+          emit({ type: 'stream_delta', sessionId: currentSession.id, text: event.text });
         } else if (event.type === 'thinking_delta') {
           assistantMsg.thinking += event.thinking;
-          sendTaskEvent(owner, { type: 'stream_thinking', sessionId: currentSession.id, thinking: event.thinking });
+          emit({ type: 'stream_thinking', sessionId: currentSession.id, thinking: event.thinking });
         } else if (event.type === 'text_raw') {
           assistantMsg.text += event.text + '\n';
-          sendTaskEvent(owner, { type: 'stream_raw', sessionId: currentSession.id, text: event.text });
+          emit({ type: 'stream_raw', sessionId: currentSession.id, text: event.text });
         } else if (event.type === 'tool_use') {
           assistantMsg.tools.push({
             id: event.id,
@@ -1268,7 +1274,7 @@ function startTurn(user, params) {
             status: 'running',
             time: Date.now()
           });
-          sendTaskEvent(owner, {
+          emit({
             type: 'tool_use',
             sessionId: currentSession.id,
             id: event.id,
@@ -1283,7 +1289,7 @@ function startTurn(user, params) {
           if (controller && toolEntry && !toolEntry.subagent && !event.isError && EDIT_TOOLS.has(toolEntry.tool)) {
             controller.noteEdit(toolEntry.input?.file_path || toolEntry.input?.notebook_path);
           }
-          sendTaskEvent(owner, {
+          emit({
             type: 'tool_result',
             sessionId: currentSession.id,
             id: event.id,
@@ -1296,7 +1302,7 @@ function startTurn(user, params) {
         finishTurn(result).catch((err) => {
           console.error('Error cerrando la tarea:', err);
           endLiveTask();
-          sendToUser(owner, {
+          tell({
             type: 'task_error',
             sessionId: currentSession.id,
             message: { ...assistantMsg, status: 'error', error: err.message },
@@ -1310,14 +1316,14 @@ function startTurn(user, params) {
 
         addMessageToSession(currentSession.id, assistantMsg);
 
-        pushIfAway(owner, {
+        if (!live.canceled) pushIfAway(owner, {
           title: 'La tarea ha fallado',
           body: currentSession.incognito ? 'Chat incógnito' : notificationBody(assistantMsg.error, currentSession.title),
           tag: `task-${currentSession.id}`,
           sessionId: currentSession.id
         });
 
-        sendToUser(owner, {
+        tell({
           type: 'task_error',
           sessionId: currentSession.id,
           message: assistantMsg,
@@ -1328,7 +1334,7 @@ function startTurn(user, params) {
     });
   } catch (err) {
     fail(err.message);
-    sendToUser(owner, {
+    tell({
       type: 'task_error',
       sessionId: currentSession.id,
       message: assistantMsg,

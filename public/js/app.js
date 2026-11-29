@@ -1056,6 +1056,7 @@ async function openSession(id) {
     const data = await res.json();
     if (data.session) {
       activeSessionId = data.session.id;
+      renderMessageQueue();
       topChatTitle.textContent = data.session.title;
       currentAssistantElement = null;
       renderMessages(data.session.messages || []);
@@ -1113,6 +1114,7 @@ async function deleteSession(id) {
 function newChat() {
   discardIncognitoSession();
   activeSessionId = null;
+  renderMessageQueue();
   topChatTitle.textContent = 'Nueva conversación';
   messagesContainer.innerHTML = '';
   emptyState.style.display = 'block';
@@ -1837,11 +1839,21 @@ async function handleSlashSync() {
   }
 }
 
-async function sendPrompt(customPrompt, { skipPlanCheck = false } = {}) {
-  const typed = (customPrompt || promptInput.value).trim();
+async function sendPrompt(customPrompt, { skipPlanCheck = false, queued = null } = {}) {
+  const typed = queued ? queued.text : (customPrompt || promptInput.value).trim();
   // Al reenviar tras el aviso del plan los adjuntos siguen pendientes
-  const hasAttachments = (!customPrompt || skipPlanCheck) && pendingAttachments.length > 0;
-  if ((!typed && !hasAttachments) || isRunning) return;
+  const hasAttachments = queued ? queued.attachments.length > 0 : (!customPrompt || skipPlanCheck) && pendingAttachments.length > 0;
+  if (!typed && !hasAttachments) return;
+  // Blue está trabajando: el mensaje espera en la cola (se envía al terminar o con «Enviar ya»)
+  if (isRunning) {
+    if (queued || typed.startsWith('/')) return;
+    enqueueMessage(typed, hasAttachments ? pendingAttachments : []);
+    promptInput.value = '';
+    adjustTextareaHeight();
+    pendingAttachments = [];
+    renderAttachPreview();
+    return;
+  }
   hidePlanAlert();
 
   hideSlashPopup();
@@ -1884,20 +1896,22 @@ async function sendPrompt(customPrompt, { skipPlanCheck = false } = {}) {
     return;
   }
 
-  const attachments = hasAttachments ? pendingAttachments : [];
+  const attachments = queued ? queued.attachments : hasAttachments ? pendingAttachments : [];
   const prompt = typed || 'Revisa los archivos adjuntos.';
 
   // Poco margen en el plan y un modelo caro seleccionado: preguntar antes de enviar
-  const planWarning = skipPlanCheck ? null : planWarningFor(selectedModel);
+  const planWarning = skipPlanCheck || queued ? null : planWarningFor(selectedModel);
   if (planWarning) {
     showPlanAlert(prompt, planWarning);
     return;
   }
 
-  promptInput.value = '';
-  adjustTextareaHeight();
-  pendingAttachments = [];
-  renderAttachPreview();
+  if (!queued) {
+    promptInput.value = '';
+    adjustTextareaHeight();
+    pendingAttachments = [];
+    renderAttachPreview();
+  }
 
   appendUserMsg(typed, attachments);
   startStreamingAssistant();
@@ -1931,6 +1945,108 @@ async function sendPrompt(customPrompt, { skipPlanCheck = false } = {}) {
       incognito: incognitoMode
     }));
   }
+}
+
+// --------------------------------------------------------------------------
+// Cola de mensajes: lo que escribes mientras Blue trabaja espera aquí.
+// Al terminar la tarea se envía el siguiente; «Enviar ya» detiene la tarea y lo manda al momento.
+// --------------------------------------------------------------------------
+let messageQueue = [];
+let steerPending = null;
+let queueSeq = 0;
+
+function enqueueMessage(text, attachments) {
+  messageQueue.push({ id: ++queueSeq, sessionId: activeSessionId, text, attachments: [...attachments] });
+  renderMessageQueue();
+}
+
+function queueForActiveSession() {
+  return messageQueue.filter(item => item.sessionId === activeSessionId);
+}
+
+function takeQueued(id) {
+  const item = messageQueue.find(entry => entry.id === id);
+  messageQueue = messageQueue.filter(entry => entry.id !== id);
+  renderMessageQueue();
+  return item;
+}
+
+function steerQueued(id) {
+  const item = takeQueued(id);
+  if (!item) return;
+  if (!isRunning) return sendPrompt(null, { queued: item });
+  steerPending = item;
+  cancelActiveTask();
+}
+
+function editQueued(id) {
+  const item = takeQueued(id);
+  if (!item) return;
+  promptInput.value = item.text;
+  pendingAttachments = item.attachments;
+  renderAttachPreview();
+  adjustTextareaHeight();
+  promptInput.focus();
+}
+
+// Fin de la tarea: primero lo que se pidió con «Enviar ya»; si no, el siguiente de la cola (salvo al detenerla a mano)
+function flushMessageQueue({ canceled = false } = {}) {
+  let next = steerPending;
+  steerPending = null;
+  if (!next && !canceled) {
+    const [first] = queueForActiveSession();
+    if (first) next = takeQueued(first.id);
+  }
+  if (next) setTimeout(() => sendPrompt(null, { queued: next }), 0);
+}
+
+function renderMessageQueue() {
+  let box = document.getElementById('message-queue');
+  const items = queueForActiveSession();
+  if (!box) {
+    const card = promptInput.closest('.input-card');
+    if (!card) return;
+    box = document.createElement('div');
+    box.id = 'message-queue';
+    box.className = 'message-queue';
+    box.setAttribute('aria-live', 'polite');
+    card.parentNode.insertBefore(box, card);
+  }
+  box.hidden = items.length === 0;
+  box.replaceChildren(...items.map((item, index) => {
+    const row = document.createElement('div');
+    row.className = 'message-queue-item';
+    const label = document.createElement('span');
+    label.className = 'message-queue-index';
+    label.textContent = index === 0 ? 'Siguiente' : `En cola ${index + 1}`;
+    const text = document.createElement('span');
+    text.className = 'message-queue-text';
+    const files = item.attachments.length ? ` · ${item.attachments.length} adjunto${item.attachments.length > 1 ? 's' : ''}` : '';
+    text.textContent = (item.text || 'Revisa los archivos adjuntos.') + files;
+    text.title = item.text;
+    const steer = document.createElement('button');
+    steer.type = 'button';
+    steer.className = 'message-queue-steer';
+    steer.textContent = 'Enviar ya';
+    steer.title = 'Detiene lo que está haciendo Blue y le envía este mensaje ahora';
+    steer.addEventListener('click', () => steerQueued(item.id));
+    const edit = document.createElement('button');
+    edit.type = 'button';
+    edit.className = 'message-queue-icon';
+    edit.textContent = '✎';
+    edit.title = 'Editar';
+    edit.setAttribute('aria-label', 'Editar mensaje en cola');
+    edit.addEventListener('click', () => editQueued(item.id));
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'message-queue-icon';
+    remove.textContent = '×';
+    remove.title = 'Quitar de la cola';
+    remove.setAttribute('aria-label', 'Quitar mensaje de la cola');
+    remove.addEventListener('click', () => takeQueued(item.id));
+    row.append(label, text, steer, edit, remove);
+    return row;
+  }));
 }
 
 // Marcar como terminadas las herramientas que no recibieron resultado (fin de tarea, error o cancelación)
@@ -2016,6 +2132,9 @@ function handleWsMessage(data) {
       if (data.sessionId && !activeSessionId) {
         activeSessionId = data.sessionId;
         if (incognitoMode) incognitoSessionId = data.sessionId;
+        // Mensajes encolados en un chat nuevo: pasan a la conversación recién creada
+        for (const item of messageQueue) if (item.sessionId === null) item.sessionId = data.sessionId;
+        renderMessageQueue();
       }
       break;
 
@@ -2105,6 +2224,7 @@ function handleWsMessage(data) {
       currentAssistantElement = null;
       loadSessions();
       loadProviderUsage();
+      flushMessageQueue();
       break;
 
     case 'task_error':
@@ -2123,6 +2243,7 @@ function handleWsMessage(data) {
       setRunning(false);
       currentAssistantElement = null;
       loadSessions();
+      flushMessageQueue();
       break;
 
     case 'task_canceled':
@@ -2135,11 +2256,12 @@ function handleWsMessage(data) {
             <line x1="12" y1="8" x2="12" y2="12"></line>
             <line x1="12" y1="16" x2="12.01" y2="16"></line>
           </svg>
-          <span>Tarea cancelada</span>
+          <span>${steerPending ? 'Interrumpida para enviar tu mensaje' : 'Tarea cancelada'}</span>
         </div>`;
       }
       setRunning(false);
       currentAssistantElement = null;
+      flushMessageQueue({ canceled: true });
       break;
 
     case 'workspace_changed':
@@ -2171,13 +2293,15 @@ function setRunning(running) {
     if (statusIndicator) statusIndicator.className = 'status-indicator busy';
     if (statusText) statusText.textContent = 'Blue trabajando';
     if (btnModelTrigger) btnModelTrigger.classList.add('working');
-    btnSend.style.display = 'none';
+    btnSend.style.display = 'flex';
+    btnSend.title = 'Añadir a la cola';
     btnStop.style.display = 'flex';
   } else {
     if (statusIndicator) statusIndicator.className = 'status-indicator';
     if (statusText) statusText.textContent = 'Conectado';
     if (btnModelTrigger) btnModelTrigger.classList.remove('working');
     btnSend.style.display = 'flex';
+    btnSend.title = 'Enviar mensaje';
     btnStop.style.display = 'none';
   }
 }
@@ -3646,6 +3770,7 @@ function discardIncognitoSession({ keepalive = false } = {}) {
   const id = incognitoSessionId;
   incognitoSessionId = null;
   if (activeSessionId === id) activeSessionId = null;
+  renderMessageQueue();
   fetch(`/api/sessions/${encodeURIComponent(id)}`, {
     method: 'DELETE',
     keepalive,

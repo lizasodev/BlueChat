@@ -4,7 +4,7 @@ BlueChat reúne Claude Code, Codex y Gemini CLI en un servidor que puedes alojar
 
 ![BlueChat en el navegador y en una pantalla móvil](docs/screenshots/bluechat-demo.png)
 
-[BlueChat v2.0.0](https://github.com/lizasodev/BlueChat/releases/tag/v2.0.0)
+[BlueChat v2.0.1](https://github.com/lizasodev/BlueChat/releases/tag/v2.0.1)
 
 ## Empezar
 
@@ -18,6 +18,10 @@ cp .env.example .env
 Configura `BLUECHAT_USER` y `BLUECHAT_PASSWORD` en `.env`, ejecuta `pnpm start` y abre `http://localhost:5050`. Las opciones del servidor están en [.env.example](.env.example).
 
 Como administrador, abre **Cuenta → Clave y modo** para instalar o actualizar los CLI. El panel muestra el comando para iniciar sesión en el servidor y permite comprobar la conexión.
+
+## Cola de mensajes
+
+Mientras Blue trabaja puedes seguir escribiendo: el mensaje queda en una cola encima del cuadro de texto y se envía solo cuando termina la tarea. **Enviar ya** detiene lo que está haciendo y le manda ese mensaje al momento; también puedes editar o quitar cada mensaje de la cola.
 
 ## En el móvil
 
