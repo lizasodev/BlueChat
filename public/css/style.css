@@ -1693,77 +1693,6 @@ kbd {
   display: none;
 }
 
-/* Sugerencias de inicio */
-.starter-cards {
-  display: none;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-  margin-top: 28px;
-}
-
-.main-app-empty .starter-cards {
-  display: grid;
-}
-
-.starter-card {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 12px 13px;
-  background: color-mix(in srgb, var(--surface) 55%, transparent);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  color: var(--text);
-  text-align: left;
-  transition: background-color 0.15s, border-color 0.15s, transform 0.15s;
-}
-
-.starter-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
-  background: color-mix(in srgb, var(--accent) 14%, transparent);
-  color: var(--accent);
-}
-
-.starter-icon svg {
-  width: 16px;
-  height: 16px;
-}
-
-.starter-body {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.starter-text {
-  font-size: 0.86rem;
-  font-weight: 500;
-}
-
-.starter-desc {
-  font-size: 0.76rem;
-  color: var(--muted);
-  line-height: 1.35;
-}
-
-.starter-card:hover {
-  background: var(--surface);
-  border-color: var(--border-strong);
-  transform: translateY(-1px);
-}
-
-.starter-card:focus-visible {
-  outline: 2px solid var(--accent-ring);
-  outline-offset: 2px;
-}
-
 /* --------------------------------------------------------------------------
    9. Menús desplegables
    -------------------------------------------------------------------------- */
@@ -3374,23 +3303,6 @@ kbd {
     transform: rotate(90deg);
   }
 
-  .starter-cards {
-    margin-top: 18px;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-  }
-
-  .starter-card {
-    flex-direction: row;
-    align-items: center;
-    gap: 9px;
-    padding: 10px;
-  }
-
-  .starter-desc {
-    display: none;
-  }
-
   .composer-toolbar .model-selector-btn,
   .composer-toolbar .mode-trigger-btn {
     padding: 4px 8px;
@@ -3415,7 +3327,6 @@ kbd {
     font-size: 0.72rem;
   }
 
-  .starter-text { font-size: 0.82rem; }
 }
 
 /* ==========================================================================

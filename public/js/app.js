@@ -2940,14 +2940,6 @@ function setupEventListeners() {
   // New Chat
   btnNewChat.addEventListener('click', newChat);
 
-  // Suggested Prompts
-  document.querySelectorAll('.starter-card').forEach(card => {
-    card.addEventListener('click', () => {
-      const prompt = card.getAttribute('data-prompt');
-      if (prompt) sendPrompt(prompt);
-    });
-  });
-
   // Mobile sidebar
   btnHamburger.addEventListener('click', () => {
     if (mobileQuery.matches) openMobileSidebar();
@@ -3346,39 +3338,7 @@ function updateTopTitle() {
   topChatTitle.textContent = empty ? '' : (session ? session.title : '');
 }
 
-let defaultStarters = null;
-
-/** Sustituye los atajos de la pantalla de inicio por los del perfil, si los tiene. */
-function applyStarters() {
-  const box = document.querySelector('.starter-cards');
-  if (!box) return;
-  if (!defaultStarters) defaultStarters = [...box.children];
-  const starters = currentUser?.profile?.starters;
-  if (!starters?.length) {
-    box.replaceChildren(...defaultStarters);
-    return;
-  }
-  const cards = starters.map(item => {
-    const card = document.createElement('button');
-    card.type = 'button';
-    card.className = 'starter-card';
-    card.dataset.prompt = item.prompt;
-    const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
-    use.setAttribute('href', `#i-${/^[a-z-]+$/.test(item.icon || '') ? item.icon : 'feather'}`);
-    icon.appendChild(use);
-    const text = document.createElement('span');
-    text.className = 'starter-text';
-    text.textContent = item.label;
-    card.append(icon, text);
-    card.addEventListener('click', () => sendPrompt(item.prompt));
-    return card;
-  });
-  box.replaceChildren(...cards);
-}
-
 function updateGreeting() {
-  applyStarters();
   const greeting = document.getElementById('greeting-text');
   if (!greeting) return;
   const name = identityProfile?.displayName || readPref('bluechat_display_name', '').trim();
