@@ -1152,84 +1152,138 @@ async function openLibraryFile(file, { download = false } = {}) {
   }
 }
 
+// La biblioteca ocupa toda la zona principal (en lugar del chat) mientras está abierta
+let libraryFiles = null;
+let libraryFilter = 'all';
+const libraryThumbs = new Map();
+let libraryThumbObserver = null;
+
+function libraryView() {
+  let view = document.getElementById('library-view');
+  if (view) return view;
+  view = document.createElement('section');
+  view.id = 'library-view';
+  view.className = 'library-page';
+  view.setAttribute('aria-label', 'Archivos');
+  view.innerHTML = `
+    <header class="library-page-head">
+      <div>
+        <h1 class="library-page-title">Archivos</h1>
+        <p class="library-sub">Todo lo que hay en tus proyectos y chats: PDFs, documentos, hojas, presentaciones e imágenes.</p>
+      </div>
+      <button type="button" class="library-close" title="Volver al chat" aria-label="Volver al chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </header>
+    <div class="library-tools">
+      <label class="library-search"><svg><use href="#i-search"/></svg><input type="search" placeholder="Buscar archivos…" autocomplete="off" spellcheck="false"></label>
+      <div class="library-filters">${LIBRARY_FILTERS.map(([id, label]) => `<button type="button" class="library-filter${id === 'all' ? ' on' : ''}" data-filter="${id}">${label}<span class="library-count" data-count="${id}"></span></button>`).join('')}</div>
+    </div>
+    <div class="library-grid"><div class="library-empty">Buscando archivos…</div></div>`;
+  document.getElementById('main-content').appendChild(view);
+
+  const grid = view.querySelector('.library-grid');
+  const search = view.querySelector('input');
+  view.querySelector('.library-close').addEventListener('click', closeLibrary);
+  view.querySelector('.library-filters').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-filter]');
+    if (!b) return;
+    libraryFilter = b.dataset.filter;
+    view.querySelectorAll('.library-filter').forEach(x => x.classList.toggle('on', x === b));
+    drawLibrary();
+  });
+  search.addEventListener('input', drawLibrary);
+  grid.addEventListener('click', (e) => {
+    const dl = e.target.closest('[data-dl]');
+    if (dl) return openLibraryFile(libraryFiles[dl.dataset.dl], { download: true });
+    const card = e.target.closest('.library-card');
+    if (card) openLibraryFile(libraryFiles[card.dataset.i]);
+  });
+  grid.addEventListener('keydown', (e) => {
+    const card = e.target.closest('.library-card');
+    if (card && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openLibraryFile(libraryFiles[card.dataset.i]); }
+  });
+  return view;
+}
+
+// Miniaturas de las imágenes: se piden al verse en pantalla
+function hydrateLibraryThumb(el) {
+  const file = libraryFiles?.[el.dataset.thumb];
+  if (!file) return;
+  const key = file.path + ':' + file.modifiedAt;
+  const show = (url) => { el.style.backgroundImage = `url("${url}")`; el.classList.add('has-thumb'); };
+  if (libraryThumbs.has(key)) return libraryThumbs.get(key).then(url => url && show(url));
+  const job = fetchLibraryFile(file).then(blob => URL.createObjectURL(blob)).catch(() => null);
+  libraryThumbs.set(key, job);
+  job.then(url => url && show(url));
+}
+
+function drawLibrary() {
+  const view = document.getElementById('library-view');
+  if (!view || !libraryFiles) return;
+  const grid = view.querySelector('.library-grid');
+  const q = view.querySelector('input').value.trim().toLowerCase();
+  for (const [id] of LIBRARY_FILTERS) {
+    const n = id === 'all' ? libraryFiles.length : libraryFiles.filter(f => f.kind === id).length;
+    const badge = view.querySelector(`[data-count="${id}"]`);
+    if (badge) badge.textContent = n ? n : '';
+  }
+  const shown = libraryFiles.filter(f => (libraryFilter === 'all' || f.kind === libraryFilter) && (!q || `${f.name} ${f.folder}`.toLowerCase().includes(q)));
+  if (!shown.length) {
+    grid.innerHTML = `<div class="library-empty"><svg><use href="#i-files"/></svg><p>${libraryFiles.length ? 'Ningún archivo coincide' : 'Aún no hay archivos. Cuando Blue cree un PDF, un documento o una imagen en un proyecto, aparecerá aquí.'}</p></div>`;
+    return;
+  }
+  grid.innerHTML = shown.map(f => {
+    const i = libraryFiles.indexOf(f);
+    const kind = LIBRARY_KINDS[f.kind];
+    const ext = f.name.split('.').pop().toUpperCase().slice(0, 4);
+    const preview = f.kind === 'image'
+      ? `<span class="library-thumb" data-thumb="${i}"></span>`
+      : `<span class="library-doc" style="--kc:${kind.color}"><span class="library-doc-page"><span class="library-doc-lines"></span><span class="library-doc-ext">${escapeHtml(ext)}</span></span></span>`;
+    return `<div class="library-card" data-i="${i}" role="button" tabindex="0" title="${escapeHtml(f.path)}">
+      <div class="library-preview" style="--kc:${kind.color}">${preview}
+        <button type="button" class="library-dl" data-dl="${i}" title="Descargar" aria-label="Descargar ${escapeHtml(f.name)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14"/></svg></button>
+      </div>
+      <div class="library-card-body">
+        <span class="library-name">${escapeHtml(f.name)}</span>
+        <span class="library-meta"><span class="library-kind-dot" style="--kc:${kind.color}"></span>${escapeHtml(f.folder)} · ${formatWhen(f.modifiedAt)} · ${formatBytes(f.size)}</span>
+      </div>
+    </div>`;
+  }).join('');
+  libraryThumbObserver?.disconnect();
+  libraryThumbObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (!entry.isIntersecting) return;
+      libraryThumbObserver.unobserve(entry.target);
+      hydrateLibraryThumb(entry.target);
+    });
+  }, { root: grid, rootMargin: '200px' });
+  grid.querySelectorAll('[data-thumb]').forEach(el => libraryThumbObserver.observe(el));
+}
+
 async function openLibrary() {
   closeAllDropdowns();
   closeMobileSidebar();
-  let filter = 'all';
-  let files = null;
-  const layer = document.createElement('div');
-  layer.className = 'bc-dialog-layer';
-  layer.innerHTML = `
-    <div class="library" role="dialog" aria-modal="true" aria-label="Archivos">
-      <header class="library-head">
-        <div>
-          <h3 class="library-title">Archivos</h3>
-          <p class="library-sub">PDFs, documentos e imágenes de tus proyectos y chats</p>
-        </div>
-        <button type="button" class="icon-btn library-close" aria-label="Cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-      </header>
-      <div class="library-tools">
-        <label class="library-search"><svg><use href="#i-search"/></svg><input type="search" placeholder="Buscar archivos…" autocomplete="off" spellcheck="false"></label>
-        <div class="library-filters">${LIBRARY_FILTERS.map(([id, label]) => `<button type="button" class="library-filter${id === 'all' ? ' on' : ''}" data-filter="${id}">${label}</button>`).join('')}</div>
-      </div>
-      <div class="library-list"><div class="library-empty">Buscando archivos…</div></div>
-    </div>`;
-  const list = layer.querySelector('.library-list');
-  const search = layer.querySelector('input');
-  const draw = () => {
-    if (!files) return;
-    const q = search.value.trim().toLowerCase();
-    const shown = files.filter(f => (filter === 'all' || f.kind === filter) && (!q || `${f.name} ${f.folder}`.toLowerCase().includes(q)));
-    if (!shown.length) {
-      list.innerHTML = `<div class="library-empty">${files.length ? 'Ningún archivo coincide' : 'Aún no hay archivos. Cuando Blue cree un PDF, un documento o una imagen en un proyecto, aparecerá aquí.'}</div>`;
-      return;
-    }
-    list.innerHTML = shown.map((f, i) => {
-      const kind = LIBRARY_KINDS[f.kind];
-      const ext = f.name.split('.').pop().toUpperCase().slice(0, 4);
-      return `<div class="library-row" data-i="${files.indexOf(f)}" role="button" tabindex="0" title="${escapeHtml(f.path)}">
-        <span class="library-badge" style="--kc:${kind.color}">${escapeHtml(ext)}</span>
-        <span class="library-info"><span class="library-name">${escapeHtml(f.name)}</span><span class="library-meta">${escapeHtml(f.folder)} · ${formatWhen(f.modifiedAt)} · ${formatBytes(f.size)}</span></span>
-        <button type="button" class="library-dl" data-dl="${files.indexOf(f)}" title="Descargar" aria-label="Descargar ${escapeHtml(f.name)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14"/></svg></button>
-      </div>`;
-    }).join('');
-  };
-  const close = () => { document.removeEventListener('keydown', onKey, true); layer.classList.add('closing'); setTimeout(() => layer.remove(), 120); };
-  const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } };
-  document.addEventListener('keydown', onKey, true);
-  layer.addEventListener('mousedown', (e) => { if (e.target === layer) close(); });
-  layer.querySelector('.library-close').addEventListener('click', close);
-  layer.querySelector('.library-filters').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-filter]');
-    if (!b) return;
-    filter = b.dataset.filter;
-    layer.querySelectorAll('.library-filter').forEach(x => x.classList.toggle('on', x === b));
-    draw();
-  });
-  search.addEventListener('input', draw);
-  list.addEventListener('click', (e) => {
-    const dl = e.target.closest('[data-dl]');
-    if (dl) return openLibraryFile(files[dl.dataset.dl], { download: true });
-    const row = e.target.closest('.library-row');
-    if (row) openLibraryFile(files[row.dataset.i]);
-  });
-  list.addEventListener('keydown', (e) => {
-    const row = e.target.closest('.library-row');
-    if (row && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openLibraryFile(files[row.dataset.i]); }
-  });
-  document.body.appendChild(layer);
-  if (!mobileQuery.matches) search.focus();
+  const view = libraryView();
+  mainApp.classList.add('library-open');
+  document.querySelector('[data-rail="library"]')?.classList.add('on');
+  topChatTitle.textContent = 'Archivos';
+  if (!mobileQuery.matches) view.querySelector('input').focus();
   try {
     const res = await authFetch('/api/library');
     const data = await res.json();
     if (!data.success) throw new Error(data.error || 'No se pudo cargar');
-    files = data.files || [];
+    libraryFiles = data.files || [];
+    drawLibrary();
   } catch (err) {
-    files = [];
-    list.innerHTML = `<div class="library-empty">No se pudieron cargar los archivos: ${escapeHtml(err.message)}</div>`;
-    return;
+    libraryFiles = libraryFiles || [];
+    view.querySelector('.library-grid').innerHTML = `<div class="library-empty"><p>No se pudieron cargar los archivos: ${escapeHtml(err.message)}</p></div>`;
   }
-  draw();
+}
+
+function closeLibrary() {
+  if (!mainApp.classList.contains('library-open')) return;
+  mainApp.classList.remove('library-open');
+  document.querySelector('[data-rail="library"]')?.classList.remove('on');
+  if (shellReady) updateTopTitle();
 }
 
 // Ventana para crear un proyecto o cambiar su nombre, icono y color
@@ -1479,6 +1533,7 @@ document.addEventListener('click', (e) => { if (sessionMenuEl && !e.target.close
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSessionMenu(); });
 
 async function openSession(id) {
+  closeLibrary();
   if (incognitoMode) setIncognito(false);
   resyncBuffer = [];
   try {
@@ -1542,6 +1597,7 @@ async function deleteSession(id) {
 }
 
 function newChat() {
+  closeLibrary();
   activeProjectName = null;
   promptInput.placeholder = '¿En qué puedo ayudarte hoy?';
   discardIncognitoSession();
@@ -5054,7 +5110,7 @@ function setupShell() {
     if (action === 'toggle') setSidebarCollapsed(!collapsed);
     else if (action === 'new') btnNewChat.click();
     else if (action === 'search') focusSidebarSearch();
-    else if (action === 'library') openLibrary();
+    else if (action === 'library') { if (mainApp.classList.contains('library-open')) closeLibrary(); else openLibrary(); }
     else if (action === 'projects') {
       if (collapsed) setSidebarCollapsed(false);
       projectsCollapsed = false;

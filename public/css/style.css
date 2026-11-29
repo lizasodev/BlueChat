@@ -5965,3 +5965,271 @@ kbd {
     opacity: 1;
   }
 }
+
+/* --------------------------------------------------------------------------
+   Biblioteca a pantalla completa (bodega de documentos e imágenes)
+   -------------------------------------------------------------------------- */
+.library-page {
+  display: none;
+}
+
+.library-open .chat-viewport,
+.library-open .input-area,
+.library-open #empty-state {
+  display: none !important;
+}
+
+.library-open .library-page {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 18px clamp(16px, 4vw, 44px) 0;
+}
+
+.rail-btn.on {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent);
+}
+
+.library-page-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.library-page-title {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  color: var(--text);
+}
+
+.library-page .library-close {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--surface);
+  color: var(--muted);
+}
+
+.library-page .library-close:hover {
+  color: var(--text);
+}
+
+.library-page .library-close svg {
+  width: 18px;
+  height: 18px;
+}
+
+.library-page .library-tools {
+  padding: 20px 0 4px;
+  border: none;
+}
+
+.library-page .library-search {
+  max-width: 520px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.library-count {
+  margin-left: 6px;
+  font-size: 0.74rem;
+  opacity: .6;
+}
+
+.library-count:empty {
+  display: none;
+}
+
+.library-grid {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  align-content: start;
+  gap: 16px;
+  padding: 18px 2px 40px;
+}
+
+.library-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease;
+}
+
+.library-card:hover,
+.library-card:focus-visible {
+  outline: none;
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--kc, var(--accent)) 30%, var(--border));
+  box-shadow: 0 14px 30px -16px rgb(6 26 58 / .35);
+}
+
+.library-preview {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  background:
+    radial-gradient(circle at 30% 20%, color-mix(in srgb, var(--kc) 14%, transparent), transparent 60%),
+    color-mix(in srgb, var(--kc) 6%, var(--bg));
+  border-bottom: 1px solid var(--border);
+}
+
+.library-thumb {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  opacity: 0;
+  transition: opacity .25s;
+}
+
+.library-thumb.has-thumb {
+  opacity: 1;
+}
+
+/* Hoja de papel con líneas y la extensión en una etiqueta de su color */
+.library-doc-page {
+  position: relative;
+  display: block;
+  width: 44%;
+  aspect-ratio: 3 / 4;
+  border: 1px solid color-mix(in srgb, var(--kc) 22%, var(--border));
+  border-radius: 6px 16px 6px 6px;
+  background: var(--surface);
+  box-shadow: 0 10px 22px -12px rgb(6 26 58 / .35);
+  transition: transform .2s ease;
+}
+
+.library-card:hover .library-doc-page {
+  transform: translateY(-3px) rotate(-2deg);
+}
+
+.library-doc-lines {
+  position: absolute;
+  inset: 22% 16% 34%;
+  background: repeating-linear-gradient(180deg, color-mix(in srgb, var(--text) 14%, transparent) 0 2px, transparent 2px 9px);
+  border-radius: 2px;
+}
+
+.library-doc-ext {
+  position: absolute;
+  left: -10%;
+  bottom: 12%;
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: var(--kc);
+  color: #fff;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  box-shadow: 0 4px 10px -4px var(--kc);
+}
+
+.library-card .library-dl {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--border);
+}
+
+.library-card:hover .library-dl,
+.library-card:focus-within .library-dl {
+  opacity: 1;
+}
+
+.library-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px 12px;
+  min-width: 0;
+}
+
+.library-card .library-name {
+  font-size: 0.88rem;
+}
+
+.library-card .library-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+
+.library-kind-dot {
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--kc);
+}
+
+.library-grid .library-empty {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 80px 24px;
+}
+
+.library-grid .library-empty svg {
+  width: 40px;
+  height: 40px;
+  color: var(--subtle);
+}
+
+.library-grid .library-empty p {
+  max-width: 380px;
+}
+
+@media (max-width: 600px) {
+  .library-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .library-page-title {
+    font-size: 1.6rem;
+  }
+}
+
+.library-grid {
+  grid-auto-rows: max-content;
+}
+
+.library-preview {
+  flex-shrink: 0;
+}
+
+.library-card-body {
+  flex-shrink: 0;
+}
+
+.library-doc {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
