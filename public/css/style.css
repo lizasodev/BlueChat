@@ -35,9 +35,9 @@
   --success: #16a34a;
   --warning: #ca8a04;
 
-  /* Acento (índigo por defecto) */
-  --accent: #5b5bf6;
-  --accent-strong: #4646e0;
+  /* Acento (azul BlueChat por defecto) */
+  --accent: #1E63F0;
+  --accent-strong: #1953cc;
   --accent-contrast: #ffffff;
 
   /* Tipografía */
@@ -89,8 +89,8 @@
   --success: #34c26b;
   --warning: #e5a92b;
 
-  --accent: #7676ff;
-  --accent-strong: #8f8fff;
+  --accent: #4F8BFF;
+  --accent-strong: #73A3FF;
 
   color-scheme: dark;
 }
@@ -4378,5 +4378,140 @@ kbd {
 
 .message-queue-icon:hover {
   background: var(--hover);
+  color: var(--text);
+}
+
+
+/* --------------------------------------------------------------------------
+   Aspecto 2.1: mismo lenguaje visual que el login (azul de marca, luz suave)
+   -------------------------------------------------------------------------- */
+
+/* Pantalla de inicio: luz azul muy suave detrás del saludo */
+.main-app-empty .main-content {
+  background-image:
+    radial-gradient(50% 36% at 50% 42%, color-mix(in srgb, var(--accent) 15%, transparent), transparent 72%),
+    radial-gradient(38% 30% at 90% 0%, color-mix(in srgb, #22B5E8 14%, transparent), transparent 70%),
+    radial-gradient(32% 28% at 8% 100%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 70%),
+    radial-gradient(color-mix(in srgb, var(--accent) 9%, transparent) 1px, transparent 1px);
+  background-size: auto, auto, auto, 22px 22px;
+}
+
+.empty-greeting {
+  gap: 14px;
+  font-size: 2.3rem;
+  letter-spacing: -0.04em;
+}
+
+.greeting-mark .raptor-mark {
+  box-shadow: 0 10px 28px -10px color-mix(in srgb, var(--accent) 70%, transparent);
+}
+
+.empty-subtext:empty {
+  display: none;
+}
+
+/* Cuadro de texto: más aire, foco azul */
+.input-card {
+  border-radius: 22px;
+  padding: 16px 12px 10px 18px;
+  box-shadow: 0 1px 2px rgb(9 9 11 / .04), 0 12px 32px -12px rgb(6 26 58 / .18);
+}
+
+.input-card:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 12%, transparent), 0 16px 40px -14px rgb(6 26 58 / .24);
+}
+
+.btn-send-claude {
+  border-radius: 11px;
+  background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 55%, #22B5E8));
+  box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--accent) 80%, transparent);
+}
+
+.btn-send-claude:hover {
+  background: linear-gradient(135deg, var(--accent-strong), var(--accent));
+}
+
+.input-card:not(.has-text) .btn-send-claude {
+  opacity: 0.35;
+  box-shadow: none;
+}
+
+/* Uso de cada proveedor: pastillas con borde */
+.provider-usage-chips {
+  gap: 8px;
+  padding-top: 14px;
+}
+
+.provider-usage-chips .chip-btn {
+  padding: 4px 11px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.provider-usage-chips .chip-btn:hover {
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
+}
+
+/* Barra lateral */
+.sidebar-head {
+  padding: 12px 12px 8px;
+}
+
+.brand-mark .raptor-mark {
+  box-shadow: 0 4px 12px -4px color-mix(in srgb, var(--accent) 60%, transparent);
+}
+
+.sidebar-search {
+  border-radius: 11px;
+}
+
+.sidebar-search:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.nav-item {
+  padding: 7px 9px;
+  border-radius: 10px;
+}
+
+.nav-item-new {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.nav-icon-new {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin: -2px -2px -2px -3px;
+  border-radius: 7px;
+  background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 55%, #22B5E8));
+  color: #fff;
+  box-shadow: 0 4px 10px -4px color-mix(in srgb, var(--accent) 80%, transparent);
+}
+
+.nav-icon-new svg {
+  width: 14px;
+  height: 14px;
+}
+
+.nav-item-new:hover {
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+}
+
+.user-avatar {
+  width: 28px;
+  height: 28px;
+  background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 55%, #22B5E8));
+  color: #fff;
+  font-size: 0.78rem;
+}
+
+.main-app-empty .nav-item-new {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
   color: var(--text);
 }
