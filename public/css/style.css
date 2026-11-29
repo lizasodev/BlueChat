@@ -301,25 +301,6 @@ kbd {
   to { opacity: 1; transform: none; }
 }
 
-/* El dino de la marca, grande y medio recortado, flotando sobre el degradado */
-.login-dino {
-  position: absolute;
-  right: -10%;
-  bottom: -16%;
-  width: min(78%, 560px);
-  opacity: .3;
-  filter: drop-shadow(0 30px 60px rgb(0 0 0 / .45));
-  transform: rotate(-6deg);
-  animation: login-float 9s ease-in-out infinite;
-  pointer-events: none;
-  user-select: none;
-}
-
-@keyframes login-float {
-  0%, 100% { transform: rotate(-6deg) translateY(0); }
-  50% { transform: rotate(-4deg) translateY(-14px); }
-}
-
 .login-hero-content {
   position: relative;
   width: 100%;
@@ -653,7 +634,6 @@ kbd {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .login-dino,
   .login-blob,
   .login-card {
     animation: none;
