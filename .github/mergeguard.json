@@ -5,7 +5,7 @@
   "deleteBranch": false,
   "requireCodeRabbit": true,
   "allowedAuthors": [
-    "Zer0Dev-exe"
+    "lizasodev"
   ],
   "approvalLabel": "mergeguard:approve",
   "skipLabel": "mergeguard:skip",

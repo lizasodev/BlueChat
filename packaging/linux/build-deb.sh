@@ -21,7 +21,7 @@ Version: $VERSION
 Section: devel
 Priority: optional
 Architecture: $ARCH
-Maintainer: Zer0Dev-exe <76405774+Zer0Dev-exe@users.noreply.github.com>
+Maintainer: lizasodev <zeropersonalmail@gmail.com>
 Homepage: https://github.com/lizasodev/BlueChat
 Installed-Size: $(du -sk "$PKG" | cut -f1)
 Description: BlueChat - orquestador de agentes para escritorio, web y móvil
