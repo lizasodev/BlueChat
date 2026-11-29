@@ -98,7 +98,7 @@ test('seguridad: el servidor real entrega cabeceras, CSP por página y HSTS solo
   assert.ok(ready, `El servidor no arrancó: ${output}`);
 
   const pageHashes = [];
-  for (const route of ['/', '/desktop/', '/favicon.svg']) {
+  for (const route of ['/', '/favicon.svg']) {
     for (const proto of [undefined, 'http', 'https']) {
       const response = await fetch(`${base}${route}`, {
         headers: proto ? { 'X-Forwarded-Proto': proto } : {},

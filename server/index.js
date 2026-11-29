@@ -242,16 +242,6 @@ app.get(['/', '/index.html'], (req, res) => {
   res.set('Content-Security-Policy', pageCsp(html)).type('html').send(html);
 });
 
-// Interfaz de escritorio (la carga la app en /desktop/): misma política
-// La página se lee una vez al arrancar (no toca el disco en cada petición)
-const DESKTOP_HTML = fs.readFileSync(path.join(projectRoot, 'public', 'desktop', 'index.html'), 'utf-8');
-const DESKTOP_CSP = pageCsp(DESKTOP_HTML);
-// Sin la barra final, el navegador resolvería styles.css y js/ en la raíz
-app.use((req, res, next) => (req.path === '/desktop' ? res.redirect(301, '/desktop/') : next()));
-app.get(['/desktop/', '/desktop/index.html'], (req, res) => {
-  res.set({ 'Content-Security-Policy': DESKTOP_CSP, 'Cache-Control': 'no-cache' }).type('html').send(DESKTOP_HTML);
-});
-
 // Librerías de la web servidas por este mismo servidor (antes venían de un CDN sin versión fija):
 // el Markdown de las respuestas se convierte con marked y se limpia con DOMPurify antes de pintarlo
 const VENDOR_FILES = {

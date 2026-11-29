@@ -17,7 +17,6 @@ Recibirás respuesta en un plazo de 7 días. Cuando haya una corrección se publ
 
 - El servidor de Zer0Code (`server/`): autenticación, sesiones, permisos de herramientas, acceso a carpetas y la API.
 - La web y la interfaz de escritorio (`public/`).
-- La app de escritorio (`desktop/`), incluido el actualizador.
 - La app de Android (`packaging/android/`), incluido el actualizador.
 - Los instaladores y el flujo de publicación (`.github/workflows/`, `packaging/`).
 
