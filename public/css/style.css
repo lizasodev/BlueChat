@@ -5409,3 +5409,19 @@ kbd {
     max-height: calc(100vh - 28px) !important;
   }
 }
+
+/* Aspecto 2.4.3: títulos de sección más grandes */
+.sessions-list .sidebar-section-toggle {
+  gap: 6px;
+  margin-top: 10px;
+  padding: 10px 10px 8px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-2);
+  letter-spacing: -0.01em;
+}
+
+.sessions-list .sidebar-section-toggle svg {
+  width: 15px;
+  height: 15px;
+}
