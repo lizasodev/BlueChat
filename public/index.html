@@ -80,6 +80,7 @@
     <symbol id="i-text" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h11M4 18h7"/></g></symbol>
     <symbol id="i-compose" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H6.5A2.5 2.5 0 0 0 4 6.5v11A2.5 2.5 0 0 0 6.5 20h11a2.5 2.5 0 0 0 2.5-2.5V13"/><path d="M18.4 3.6a2 2 0 0 1 2.9 2.9L13 14.8l-3.6.8.8-3.6z"/></g></symbol>
     <symbol id="i-paperclip" viewBox="0 0 24 24"><path d="M21.4 11.1 12.3 20.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-files" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 3.5H8A2 2 0 0 0 6 5.5v11a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8z"/><path d="M14.5 3.5V8H19M9.5 12h6M9.5 15h4"/><path d="M3.5 8v11a2 2 0 0 0 2 2H14"/></g></symbol>
     <symbol id="i-key" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M16 7l2.5 2.5M14 9l2 2"/></g></symbol>
     <symbol id="i-refresh" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 20v-4h-4"/></g></symbol>
     <symbol id="i-ghost" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a7 7 0 0 0-7 7v10.5l2.3-1.8 2.3 1.8 2.4-1.8 2.4 1.8 2.3-1.8 2.3 1.8V10a7 7 0 0 0-7-7z"/><path d="M9.5 10.5h.01M14.5 10.5h.01" stroke-width="2.4"/></g></symbol>
@@ -224,7 +225,7 @@
       </button>
       <button type="button" class="rail-btn" data-rail="new" title="Nuevo chat" aria-label="Nuevo chat"><svg><use href="#i-compose"/></svg></button>
       <button type="button" class="rail-btn" data-rail="search" title="Buscar chats" aria-label="Buscar chats"><svg><use href="#i-search"/></svg></button>
-      <button type="button" class="rail-btn" data-rail="projects" title="Proyectos" aria-label="Proyectos"><svg><use href="#i-folder"/></svg></button>
+      <button type="button" class="rail-btn" data-rail="library" title="Archivos" aria-label="Archivos"><svg><use href="#i-files"/></svg></button>
       <button type="button" class="rail-btn" data-rail="personalize" title="Personalizar" aria-label="Personalizar"><svg><use href="#i-sliders"/></svg></button>
       <span class="rail-grow"></span>
       <button type="button" class="rail-btn rail-avatar" data-rail="account" title="Tu cuenta" aria-label="Tu cuenta"><span class="user-avatar" id="rail-avatar"></span></button>
@@ -258,6 +259,10 @@
           <span class="nav-icon"><svg><use href="#i-folder"/></svg></span>
           <span>Proyectos</span>
           <span class="nav-meta" id="sidebar-ws-name"></span>
+        </button>
+        <button type="button" class="nav-item" id="btn-nav-library">
+          <span class="nav-icon"><svg><use href="#i-files"/></svg></span>
+          <span>Archivos</span>
         </button>
         <button type="button" class="nav-item" id="btn-nav-personalize">
           <span class="nav-icon"><svg><use href="#i-sliders"/></svg></span>

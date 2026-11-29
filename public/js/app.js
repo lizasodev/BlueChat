@@ -1098,6 +1098,140 @@ async function openProject(project) {
   promptInput.placeholder = `Nuevo chat en ${project.name}`;
 }
 
+// --- Biblioteca: PDFs, documentos, hojas, presentaciones e imágenes de tus proyectos y chats ---
+const LIBRARY_KINDS = {
+  pdf: { label: 'PDF', color: '#ef4444' },
+  doc: { label: 'Documento', color: '#1e63f0' },
+  sheet: { label: 'Hoja', color: '#16a34a' },
+  slides: { label: 'Presentación', color: '#f97316' },
+  image: { label: 'Imagen', color: '#9b5cf6' }
+};
+const LIBRARY_FILTERS = [['all', 'Todos'], ['pdf', 'PDF'], ['doc', 'Documentos'], ['sheet', 'Hojas'], ['slides', 'Presentaciones'], ['image', 'Imágenes']];
+
+function formatBytes(n) {
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(0)} KB`;
+  return `${(n / 1024 / 1024).toFixed(1)} MB`;
+}
+
+function formatWhen(ms) {
+  const diff = Date.now() - ms;
+  const day = 86400000;
+  if (diff < 60000) return 'ahora';
+  if (diff < 3600000) return `hace ${Math.floor(diff / 60000)} min`;
+  if (diff < day) return `hace ${Math.floor(diff / 3600000)} h`;
+  if (diff < 7 * day) return `hace ${Math.floor(diff / day)} d`;
+  return new Date(ms).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: new Date(ms).getFullYear() === new Date().getFullYear() ? undefined : 'numeric' });
+}
+
+async function fetchLibraryFile(file) {
+  const res = await authFetch(`/api/files/download?path=${encodeURIComponent(file.relative)}&workspace=${encodeURIComponent(file.root)}`);
+  if (!res.ok) throw new Error('No se puede abrir el archivo. Puede que ya no exista.');
+  return res.blob();
+}
+
+async function openLibraryFile(file, { download = false } = {}) {
+  const viewer = download ? null : window.open('about:blank', '_blank');
+  if (!download && !viewer) return showToast('Permite las ventanas emergentes para abrir el archivo.');
+  if (viewer) viewer.opener = null;
+  try {
+    const blob = await fetchLibraryFile(file);
+    const typed = file.kind === 'pdf' ? new Blob([blob], { type: 'application/pdf' }) : blob;
+    const url = URL.createObjectURL(typed);
+    if (download) {
+      const a = document.createElement('a');
+      a.href = url; a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    } else {
+      viewer.location.replace(url);
+      const cleanup = setInterval(() => { if (viewer.closed) { URL.revokeObjectURL(url); clearInterval(cleanup); } }, 1000);
+    }
+  } catch (err) {
+    viewer?.close();
+    showToast(err.message);
+  }
+}
+
+async function openLibrary() {
+  closeAllDropdowns();
+  closeMobileSidebar();
+  let filter = 'all';
+  let files = null;
+  const layer = document.createElement('div');
+  layer.className = 'bc-dialog-layer';
+  layer.innerHTML = `
+    <div class="library" role="dialog" aria-modal="true" aria-label="Archivos">
+      <header class="library-head">
+        <div>
+          <h3 class="library-title">Archivos</h3>
+          <p class="library-sub">PDFs, documentos e imágenes de tus proyectos y chats</p>
+        </div>
+        <button type="button" class="icon-btn library-close" aria-label="Cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      </header>
+      <div class="library-tools">
+        <label class="library-search"><svg><use href="#i-search"/></svg><input type="search" placeholder="Buscar archivos…" autocomplete="off" spellcheck="false"></label>
+        <div class="library-filters">${LIBRARY_FILTERS.map(([id, label]) => `<button type="button" class="library-filter${id === 'all' ? ' on' : ''}" data-filter="${id}">${label}</button>`).join('')}</div>
+      </div>
+      <div class="library-list"><div class="library-empty">Buscando archivos…</div></div>
+    </div>`;
+  const list = layer.querySelector('.library-list');
+  const search = layer.querySelector('input');
+  const draw = () => {
+    if (!files) return;
+    const q = search.value.trim().toLowerCase();
+    const shown = files.filter(f => (filter === 'all' || f.kind === filter) && (!q || `${f.name} ${f.folder}`.toLowerCase().includes(q)));
+    if (!shown.length) {
+      list.innerHTML = `<div class="library-empty">${files.length ? 'Ningún archivo coincide' : 'Aún no hay archivos. Cuando Blue cree un PDF, un documento o una imagen en un proyecto, aparecerá aquí.'}</div>`;
+      return;
+    }
+    list.innerHTML = shown.map((f, i) => {
+      const kind = LIBRARY_KINDS[f.kind];
+      const ext = f.name.split('.').pop().toUpperCase().slice(0, 4);
+      return `<div class="library-row" data-i="${files.indexOf(f)}" role="button" tabindex="0" title="${escapeHtml(f.path)}">
+        <span class="library-badge" style="--kc:${kind.color}">${escapeHtml(ext)}</span>
+        <span class="library-info"><span class="library-name">${escapeHtml(f.name)}</span><span class="library-meta">${escapeHtml(f.folder)} · ${formatWhen(f.modifiedAt)} · ${formatBytes(f.size)}</span></span>
+        <button type="button" class="library-dl" data-dl="${files.indexOf(f)}" title="Descargar" aria-label="Descargar ${escapeHtml(f.name)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14"/></svg></button>
+      </div>`;
+    }).join('');
+  };
+  const close = () => { document.removeEventListener('keydown', onKey, true); layer.classList.add('closing'); setTimeout(() => layer.remove(), 120); };
+  const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } };
+  document.addEventListener('keydown', onKey, true);
+  layer.addEventListener('mousedown', (e) => { if (e.target === layer) close(); });
+  layer.querySelector('.library-close').addEventListener('click', close);
+  layer.querySelector('.library-filters').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-filter]');
+    if (!b) return;
+    filter = b.dataset.filter;
+    layer.querySelectorAll('.library-filter').forEach(x => x.classList.toggle('on', x === b));
+    draw();
+  });
+  search.addEventListener('input', draw);
+  list.addEventListener('click', (e) => {
+    const dl = e.target.closest('[data-dl]');
+    if (dl) return openLibraryFile(files[dl.dataset.dl], { download: true });
+    const row = e.target.closest('.library-row');
+    if (row) openLibraryFile(files[row.dataset.i]);
+  });
+  list.addEventListener('keydown', (e) => {
+    const row = e.target.closest('.library-row');
+    if (row && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openLibraryFile(files[row.dataset.i]); }
+  });
+  document.body.appendChild(layer);
+  if (!mobileQuery.matches) search.focus();
+  try {
+    const res = await authFetch('/api/library');
+    const data = await res.json();
+    if (!data.success) throw new Error(data.error || 'No se pudo cargar');
+    files = data.files || [];
+  } catch (err) {
+    files = [];
+    list.innerHTML = `<div class="library-empty">No se pudieron cargar los archivos: ${escapeHtml(err.message)}</div>`;
+    return;
+  }
+  draw();
+}
+
 // Ventana para crear un proyecto o cambiar su nombre, icono y color
 function projectDialog({ title, confirmText, name = '', icon = 'folder', color = PROJECT_COLORS[0], askName = true } = {}) {
   return new Promise((resolve) => {
@@ -4920,6 +5054,7 @@ function setupShell() {
     if (action === 'toggle') setSidebarCollapsed(!collapsed);
     else if (action === 'new') btnNewChat.click();
     else if (action === 'search') focusSidebarSearch();
+    else if (action === 'library') openLibrary();
     else if (action === 'projects') {
       if (collapsed) setSidebarCollapsed(false);
       projectsCollapsed = false;
@@ -4938,6 +5073,7 @@ function setupShell() {
     copyAvatar();
   }
 
+  document.getElementById('btn-nav-library')?.addEventListener('click', openLibrary);
   document.getElementById('btn-nav-personalize')?.addEventListener('click', openPersonalizeModal);
   document.getElementById('btn-nav-sync')?.addEventListener('click', () => { closeMobileSidebar(); handleSyncModels(); });
   document.getElementById('btn-nav-add-model')?.addEventListener('click', () => { closeMobileSidebar(); openCustomModelModal(); });

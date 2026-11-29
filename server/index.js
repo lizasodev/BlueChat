@@ -41,6 +41,7 @@ import {
 } from './permissionManager.js';
 import { createProject, projectToolHint, isProjectEdit } from './projectCreator.js';
 import { listProjects, createUserProject, updateProject, removeProject, registerProject } from './projectsStore.js';
+import { listLibrary } from './library.js';
 import { listTools, installTool, uninstallTool, setToolsNotifier, TOOL_IDS, toolAvailable, toolLabel } from './toolsManager.js';
 
 import {
@@ -936,6 +937,21 @@ app.delete('/api/projects/:id', requireAuth, (req, res) => {
     res.json({ success: true });
   } catch (err) {
     res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+// Biblioteca: documentos e imágenes de las carpetas de los proyectos y de los chats del usuario
+app.get('/api/library', requireAuth, (req, res) => {
+  const user = req.user;
+  const folders = [
+    ...listProjects(user.username).map(p => ({ path: p.path, label: p.name, depth: 3 })),
+    ...getAllSessions(user.username).filter(s => !s.incognito).map(s => ({ path: s.workspace })),
+    { path: getCurrentWorkspace(user) }
+  ];
+  try {
+    res.json({ success: true, files: listLibrary(user, folders) });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
   }
 });
 
