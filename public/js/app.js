@@ -284,7 +284,7 @@ function showLogin() {
   pendingLoginPassword = null;
   document.getElementById('login-card').hidden = false;
   document.getElementById('force-password-card').hidden = true;
-  loginScreen.style.display = 'flex';
+  loginScreen.style.display = 'grid';
   mainApp.style.display = 'none';
 }
 
@@ -293,7 +293,7 @@ function showForcePasswordChange() {
   document.getElementById('force-password-card').hidden = false;
   document.getElementById('force-password-user').value = currentUsername;
   document.getElementById('force-password-error').style.display = 'none';
-  loginScreen.style.display = 'flex';
+  loginScreen.style.display = 'grid';
   mainApp.style.display = 'none';
   document.getElementById('force-password-new').focus();
 }
@@ -458,12 +458,35 @@ connectDialog.addEventListener('close', () => {
   connectQr.hidden = true;
 });
 
+// Detalles del login: saludo según la hora, ver la contraseña y aviso de Bloq Mayús
+const loginGreeting = document.getElementById('login-greeting');
+if (loginGreeting) {
+  const hour = new Date().getHours();
+  loginGreeting.textContent = hour < 6 ? 'Buenas noches' : hour < 14 ? 'Buenos días' : hour < 21 ? 'Buenas tardes' : 'Buenas noches';
+}
+const loginTogglePassword = document.getElementById('login-toggle-password');
+loginTogglePassword?.addEventListener('click', () => {
+  const show = loginPassword.type === 'password';
+  loginPassword.type = show ? 'text' : 'password';
+  loginTogglePassword.setAttribute('aria-pressed', String(show));
+  loginTogglePassword.setAttribute('aria-label', show ? 'Ocultar contraseña' : 'Mostrar contraseña');
+  loginPassword.focus();
+});
+const loginCaps = document.getElementById('login-caps');
+const updateLoginCaps = (e) => { if (loginCaps && e.getModifierState) loginCaps.hidden = !e.getModifierState('CapsLock'); };
+loginPassword.addEventListener('keydown', updateLoginCaps);
+loginPassword.addEventListener('keyup', updateLoginCaps);
+
 loginForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   loginError.style.display = 'none';
 
   const username = loginUsername.value.trim();
   const password = loginPassword.value;
+  const submitButton = document.getElementById('btn-login-submit');
+  const submitLabel = submitButton.querySelector('span');
+  submitButton.disabled = true;
+  if (submitLabel) submitLabel.textContent = 'Comprobando…';
 
   try {
     const res = await fetch('/api/auth/login', {
@@ -491,6 +514,9 @@ loginForm.addEventListener('submit', async (e) => {
   } catch (err) {
     loginError.textContent = 'Error al conectar con el servidor';
     loginError.style.display = 'block';
+  } finally {
+    submitButton.disabled = false;
+    if (submitLabel) submitLabel.textContent = 'Entrar';
   }
 });
 

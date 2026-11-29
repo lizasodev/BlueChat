@@ -72,6 +72,10 @@
     <symbol id="i-sliders" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></g></symbol>
     <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></g></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></g></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></g></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-key" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M16 7l2.5 2.5M14 9l2 2"/></g></symbol>
     <symbol id="i-refresh" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 20v-4h-4"/></g></symbol>
     <symbol id="i-ghost" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a7 7 0 0 0-7 7v10.5l2.3-1.8 2.3 1.8 2.4-1.8 2.4 1.8 2.3-1.8 2.3 1.8V10a7 7 0 0 0-7-7z"/><path d="M9.5 10.5h.01M14.5 10.5h.01" stroke-width="2.4"/></g></symbol>
@@ -109,12 +113,30 @@
        PANTALLA DE LOGIN (.env)
        ==================================================================== -->
   <div class="login-container" id="login-screen">
-    <div class="login-card" id="login-card">
-      <div class="claude-star-logo brand-logo">
-        <img class="raptor-mark" src="/icon-192.png?v=5" alt="">
+    <aside class="login-hero" aria-hidden="true">
+      <div class="login-blob login-blob-1"></div>
+      <div class="login-blob login-blob-2"></div>
+      <div class="login-blob login-blob-3"></div>
+      <div class="login-blob login-blob-4"></div>
+      <div class="login-hero-shade"></div>
+      <div class="login-grain"></div>
+      <div class="login-hero-content">
+        <div class="login-hero-brand">
+          <img class="login-hero-logo" src="/icon-192.png?v=5" alt="">
+          <span class="login-wordmark">BlueChat</span>
+        </div>
+        <p class="login-hero-desc">Claude, ChatGPT y Gemini trabajando en tus proyectos. Empieza en el navegador y sigue desde el móvil, con las mismas conversaciones.</p>
       </div>
-      <h1 class="login-title">BlueChat</h1>
-      <p class="login-desc">Inicia sesión para acceder a tus conversaciones y proyectos.</p>
+    </aside>
+
+    <div class="login-panel">
+    <div class="login-card" id="login-card">
+      <div class="login-mobile-brand">
+        <img src="/icon-192.png?v=5" alt="">
+      </div>
+      <p class="login-greeting" id="login-greeting">Hola de nuevo</p>
+      <h1 class="login-title">Entra a tu espacio</h1>
+      <p class="login-desc">Sigue con tus conversaciones y proyectos en <span class="login-app-name">BlueChat</span>.</p>
 
       <section class="connect-login" id="connect-login" hidden aria-label="BlueChat Connect">
         <button type="button" class="btn-login" id="connect-google">Continuar con Google</button>
@@ -129,21 +151,33 @@
       <form id="login-form" autocomplete="on">
         <div class="input-group">
           <label for="login-username">Usuario</label>
-          <input type="text" id="login-username" placeholder="admin" required autocomplete="username">
+          <div class="login-field">
+            <svg class="login-field-icon"><use href="#i-user"/></svg>
+            <input type="text" id="login-username" placeholder="tu.usuario" required autocomplete="username" autocapitalize="none" spellcheck="false">
+          </div>
         </div>
 
         <div class="input-group">
           <label for="login-password">Contraseña</label>
-          <input type="password" id="login-password" placeholder="••••••••" required autocomplete="current-password">
+          <div class="login-field">
+            <svg class="login-field-icon"><use href="#i-lock"/></svg>
+            <input type="password" id="login-password" placeholder="••••••••••" required autocomplete="current-password">
+            <button type="button" class="login-eye" id="login-toggle-password" aria-label="Mostrar contraseña" aria-pressed="false"><svg><use href="#i-eye"/></svg></button>
+          </div>
+          <span class="login-caps" id="login-caps" hidden>Bloq Mayús está activado</span>
         </div>
 
-        <div class="login-error" id="login-error" style="display: none;"></div>
+        <div class="login-error" id="login-error" style="display: none;" role="alert"></div>
 
-        <button type="submit" class="btn-login" id="btn-login-submit">
-          Continuar
+        <button type="submit" class="btn-login btn-login-primary" id="btn-login-submit">
+          <span>Entrar</span><svg class="btn-login-arrow"><use href="#i-arrow-right"/></svg>
         </button>
       </form>
 
+      <ul class="login-notes">
+        <li><svg><use href="#i-lock"/></svg>Conexión cifrada con tu propio servidor</li>
+        <li><svg><use href="#i-phone"/></svg>Las mismas conversaciones en la web y en el móvil</li>
+      </ul>
     </div>
 
     <!-- Cambio obligatorio de la contraseña por defecto -->
@@ -167,6 +201,7 @@
         <div class="login-error" id="force-password-error" style="display: none;"></div>
         <button type="submit" class="btn-login">Guardar y entrar</button>
       </form>
+    </div>
     </div>
   </div>
 

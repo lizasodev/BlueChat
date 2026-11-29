@@ -239,7 +239,8 @@ app.get(['/', '/index.html'], (req, res) => {
     .replace('src="js/app.js"', `src="js/app.js?v=${assetVersion('js/app.js')}"`)
     .replace('<title>BlueChat</title>', `<title>${escapeAttr(APP_NAME)}</title>`)
     .replace('<span class="brand-text">BlueChat</span>', `<span class="brand-text">${escapeAttr(APP_NAME)}</span>`)
-    .replace('<h1 class="login-title">BlueChat</h1>', `<h1 class="login-title">${escapeAttr(APP_NAME)}</h1>`)
+    .replace('<span class="login-wordmark">BlueChat</span>', `<span class="login-wordmark">${escapeAttr(APP_NAME)}</span>`)
+    .replace('<span class="login-app-name">BlueChat</span>', `<span class="login-app-name">${escapeAttr(APP_NAME)}</span>`)
     .replace('name="apple-mobile-web-app-title" content="BlueChat"', `name="apple-mobile-web-app-title" content="${escapeAttr(APP_NAME)}"`);
   res.set('Content-Security-Policy', pageCsp(html)).type('html').send(html);
 });
