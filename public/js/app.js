@@ -588,7 +588,7 @@ messagesContainer.addEventListener('click', async event => {
   event.preventDefault();
   const viewer = window.open('about:blank', '_blank');
   if (!viewer) {
-    alert('Permite las ventanas emergentes para abrir el archivo.');
+    showToast('Permite las ventanas emergentes para abrir el archivo.');
     return;
   }
   viewer.opener = null;
@@ -606,7 +606,7 @@ messagesContainer.addEventListener('click', async event => {
     }, 1000);
   } catch (err) {
     viewer.close();
-    alert(err.message || 'No se ha podido descargar el archivo.');
+    showToast(err.message || 'No se ha podido descargar el archivo.');
   }
 });
 
@@ -833,6 +833,53 @@ function updateWorkspaceUI(wsPath) {
 // ==========================================================================
 // 3. Historial de Sesiones & Conversaciones
 // ==========================================================================
+// Ventana propia de BlueChat para pedir un texto o confirmar (en lugar de prompt/confirm del navegador)
+function bcDialog({ title, message = '', input = null, confirmText = 'Aceptar', cancelText = 'Cancelar', danger = false, icon = null } = {}) {
+  return new Promise((resolve) => {
+    const layer = document.createElement('div');
+    layer.className = 'bc-dialog-layer';
+    layer.innerHTML = `
+      <form class="bc-dialog${danger ? ' danger' : ''}" role="dialog" aria-modal="true">
+        ${icon ? `<span class="bc-dialog-icon"><svg><use href="#i-${icon}"/></svg></span>` : ''}
+        <h3 class="bc-dialog-title"></h3>
+        ${message ? '<p class="bc-dialog-text"></p>' : ''}
+        ${input ? '<input class="bc-dialog-input" autocomplete="off" spellcheck="false">' : ''}
+        <div class="bc-dialog-actions">
+          ${cancelText ? '<button type="button" class="bc-dialog-btn" data-act="cancel"></button>' : ''}
+          <button type="submit" class="bc-dialog-btn primary"></button>
+        </div>
+      </form>`;
+    const form = layer.querySelector('form');
+    form.querySelector('.bc-dialog-title').textContent = title || '';
+    if (message) form.querySelector('.bc-dialog-text').textContent = message;
+    const field = form.querySelector('.bc-dialog-input');
+    if (field) { field.value = input.value || ''; field.placeholder = input.placeholder || ''; }
+    form.querySelector('.primary').textContent = confirmText;
+    const cancelBtn = form.querySelector('[data-act="cancel"]');
+    if (cancelBtn) cancelBtn.textContent = cancelText;
+    const close = (value) => {
+      document.removeEventListener('keydown', onKey, true);
+      layer.classList.add('closing');
+      setTimeout(() => layer.remove(), 120);
+      resolve(value);
+    };
+    const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(input ? null : false); } };
+    document.addEventListener('keydown', onKey, true);
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (field) {
+        const value = field.value.trim();
+        if (!value && input.required !== false) { field.focus(); field.classList.add('shake'); setTimeout(() => field.classList.remove('shake'), 300); return; }
+        close(value);
+      } else close(true);
+    });
+    cancelBtn?.addEventListener('click', () => close(input ? null : false));
+    layer.addEventListener('mousedown', (e) => { if (e.target === layer) close(input ? null : false); });
+    document.body.appendChild(layer);
+    setTimeout(() => { if (field) { field.focus(); field.select(); } else form.querySelector('.primary').focus(); }, 30);
+  });
+}
+
 // Proyectos del usuario (nombre + carpeta), como en ChatGPT
 let userProjects = [];
 let activeProjectName = null;
@@ -998,16 +1045,16 @@ function openSessionMenu(item, sess, anchor) {
         }
         break;
       case 'delete':
-        if (confirm(`¿Eliminar la conversación "${sess.title}"?`)) await deleteSession(sess.id);
+        if (await bcDialog({ title: 'Eliminar conversación', message: `Se borrará «${sess.title}» para siempre.`, confirmText: 'Eliminar', danger: true, icon: 'trash' })) await deleteSession(sess.id);
         break;
       case 'share': {
         const url = `${location.origin}/?session=${encodeURIComponent(sess.id)}`;
         try { await navigator.clipboard.writeText(url); showToast('Enlace copiado: solo se abre con tu cuenta'); }
-        catch { prompt('Copia el enlace de la conversación:', url); }
+        catch { await bcDialog({ title: 'Enlace de la conversación', message: 'Cópialo; solo se abre con tu cuenta.', input: { value: url }, confirmText: 'Cerrar', cancelText: '', icon: 'share' }); }
         break;
       }
       case 'browse': {
-        const dir = prompt('Ruta de la carpeta del proyecto:', sess.workspace || currentWorkspace || '');
+        const dir = await bcDialog({ title: 'Mover a otra carpeta', message: 'Escribe la ruta de la carpeta en el servidor.', input: { value: sess.workspace || currentWorkspace || '', placeholder: '/home/usuario/mi-proyecto' }, confirmText: 'Mover', icon: 'folder' });
         if (dir && dir.trim()) patchSession(sess.id, { workspace: dir.trim() });
         break;
       }
@@ -1051,7 +1098,7 @@ async function openProject(project) {
 }
 
 async function createProjectFromSidebar() {
-  const name = prompt('Nombre del proyecto:');
+  const name = await bcDialog({ title: 'Nuevo proyecto', message: 'BlueChat le crea su propia carpeta y sus chats se guardan dentro.', input: { placeholder: 'Por ejemplo: Mi web' }, confirmText: 'Crear proyecto', icon: 'folder' });
   if (!name || !name.trim()) return;
   try {
     const res = await authFetch('/api/projects', {
@@ -1097,12 +1144,12 @@ function openProjectMenu(row, project, anchor) {
     closeSessionMenu();
     if (act === 'new') return openProject(project);
     if (act === 'rename') {
-      const name = prompt('Nuevo nombre del proyecto:', project.name);
+      const name = await bcDialog({ title: 'Renombrar proyecto', input: { value: project.name }, confirmText: 'Guardar', icon: 'pencil' });
       if (!name || !name.trim() || name.trim() === project.name) return;
       await authFetch(`/api/projects/${encodeURIComponent(project.id)}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: name.trim() }) });
       return loadSessions();
     }
-    if (act === 'remove' && confirm(`¿Quitar «${project.name}» de tus proyectos? Sus chats pasan a Recientes y la carpeta no se borra.`)) {
+    if (act === 'remove' && await bcDialog({ title: 'Quitar proyecto', message: `«${project.name}» sale de tu lista y sus chats pasan a Recientes. La carpeta y sus archivos no se borran.`, confirmText: 'Quitar', danger: true, icon: 'trash' })) {
       await authFetch(`/api/projects/${encodeURIComponent(project.id)}`, { method: 'DELETE' });
       loadSessions();
     }
@@ -2656,7 +2703,7 @@ async function saveSelectedWorkspace() {
       closeWorkspaceModal();
     }
   } catch (err) {
-    alert('Error cambiando carpeta: ' + err.message);
+    showToast('Error cambiando carpeta: ' + err.message);
   }
 }
 
@@ -3320,7 +3367,7 @@ async function handleSaveCustomModel() {
 }
 
 async function deleteCustomModel(id) {
-  if (!confirm(`¿Deseas eliminar el modelo ${id}?`)) return;
+  if (!await bcDialog({ title: 'Eliminar modelo', message: `Se quitará ${id} de tu lista de modelos.`, confirmText: 'Eliminar', danger: true, icon: 'trash' })) return;
   try {
     const res = await authFetch(`/api/models/${encodeURIComponent(id)}`, {
       method: 'DELETE'
@@ -3335,7 +3382,7 @@ async function deleteCustomModel(id) {
       showToast('Modelo eliminado');
     }
   } catch (err) {
-    alert('Error eliminando modelo: ' + err.message);
+    showToast('Error eliminando modelo: ' + err.message);
   }
 }
 
