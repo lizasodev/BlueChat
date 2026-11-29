@@ -5726,3 +5726,14 @@ kbd {
 :root[data-theme="dark"] .empty-greeting .greeting-mark .raptor-mark {
   box-shadow: 0 0 0 1px rgb(255 255 255 / .08), 0 6px 16px -6px rgb(0 0 0 / .6);
 }
+
+/* Logo nuevo (logo-mark.png ya trae su cuadro redondeado): sin bordes ni sombras cuadradas */
+.raptor-mark {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  filter: drop-shadow(0 4px 10px rgb(9 9 11 / .22));
+}
+
+:root[data-theme="dark"] .raptor-mark {
+  filter: drop-shadow(0 4px 12px rgb(0 0 0 / .5));
+}
