@@ -4725,3 +4725,114 @@ kbd {
 .mp2-row.selected {
   background: color-mix(in srgb, var(--accent) 8%, transparent);
 }
+
+/* --------------------------------------------------------------------------
+   Aspecto 2.2.1: barra bajo el cuadro de texto en una sola línea, todo igual
+   -------------------------------------------------------------------------- */
+.composer-toolbar {
+  padding-top: 10px;
+}
+
+.toolbar-left,
+.toolbar-right {
+  gap: 6px;
+}
+
+.composer-toolbar .chip-btn,
+.composer-toolbar .model-selector-btn {
+  height: 34px;
+  gap: 7px;
+  padding: 0 10px 0 5px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.84rem;
+  font-weight: 500;
+  box-shadow: var(--shadow-sm);
+  transition: border-color .15s, box-shadow .15s;
+}
+
+.composer-toolbar .chip-btn:hover,
+.composer-toolbar .custom-dropdown.open > .chip-btn,
+.composer-toolbar .model-selector-btn[aria-expanded="true"] {
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
+  background: var(--surface);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 10%, transparent), var(--shadow-sm);
+}
+
+/* Icono en una pastillita, igual en carpeta, estilo y modelo */
+.chip-lead-tile,
+.model-trigger-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  border: none;
+}
+
+.chip-lead-tile {
+  background: color-mix(in srgb, var(--accent) 11%, var(--surface));
+  color: var(--accent);
+}
+
+.composer-toolbar .chip-btn .chip-lead {
+  width: 14px;
+  height: 14px;
+  color: inherit;
+}
+
+.model-trigger-icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+.model-selector-btn[data-provider] .model-trigger-icon {
+  border: none;
+}
+
+/* Modelo · razonamiento · modo en la misma línea */
+.model-trigger-text {
+  flex-direction: row;
+  align-items: center;
+  gap: 7px;
+}
+
+.model-selector-btn .model-name-text {
+  font-size: 0.84rem;
+}
+
+.model-trigger-meta {
+  gap: 5px;
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
+.model-trigger-meta::before {
+  content: "";
+  width: 1px;
+  height: 14px;
+  margin-right: 2px;
+  background: var(--border-strong);
+}
+
+.model-trigger-meta .mode-icon-current svg {
+  width: 12px;
+  height: 12px;
+}
+
+.composer-toolbar .chevron-icon {
+  width: 13px;
+  height: 13px;
+  margin-left: -1px;
+}
+
+/* En pantallas estrechas el modelo se queda solo con nombre y modo */
+@media (max-width: 600px) {
+  .model-trigger-meta .model-effort-text,
+  .model-trigger-meta .model-trigger-dot {
+    display: none;
+  }
+}

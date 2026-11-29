@@ -76,6 +76,7 @@
     <symbol id="i-lock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></g></symbol>
     <symbol id="i-user" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></g></symbol>
     <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-text" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h11M4 18h7"/></g></symbol>
     <symbol id="i-key" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M16 7l2.5 2.5M14 9l2 2"/></g></symbol>
     <symbol id="i-refresh" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 20v-4h-4"/></g></symbol>
     <symbol id="i-ghost" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a7 7 0 0 0-7 7v10.5l2.3-1.8 2.3 1.8 2.4-1.8 2.4 1.8 2.3-1.8 2.3 1.8V10a7 7 0 0 0-7-7z"/><path d="M9.5 10.5h.01M14.5 10.5h.01" stroke-width="2.4"/></g></symbol>
@@ -427,7 +428,7 @@
             <div class="toolbar-left">
               <div class="custom-dropdown" id="dropdown-project">
                 <button type="button" class="chip-btn" id="input-ws-pill" aria-haspopup="menu" aria-expanded="false" title="Carpeta del proyecto">
-                  <svg class="chip-lead"><use href="#i-folder"/></svg><span class="ws-name-text" id="input-ws-name">Proyecto</span>
+                  <span class="chip-lead-tile"><svg class="chip-lead"><use href="#i-folder"/></svg></span><span class="ws-name-text" id="input-ws-name">Proyecto</span>
                   <svg class="chevron-icon"><use href="#i-chevron-down"/></svg>
                 </button>
                 <div class="dropdown-menu project-menu" id="menu-project" role="menu">
@@ -442,7 +443,7 @@
 
               <div class="custom-dropdown" id="dropdown-output">
                 <button type="button" class="chip-btn" id="btn-output-trigger" aria-haspopup="listbox" aria-expanded="false" title="Estilo de respuesta">
-                  <span id="current-output-label">Estilo</span>
+                  <span class="chip-lead-tile"><svg class="chip-lead"><use href="#i-text"/></svg></span><span id="current-output-label">Estilo</span>
                   <svg class="chevron-icon"><use href="#i-chevron-down"/></svg>
                 </button>
                 <div class="dropdown-menu output-menu" id="menu-output" role="listbox">
