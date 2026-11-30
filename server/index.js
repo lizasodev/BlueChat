@@ -26,6 +26,7 @@ import { getPushPublicKey, addSubscription, removeSubscription, forgetUserPush, 
 
 import connectRouter from './connect.js';
 import { isRestricted, isPathAllowed, isModeAllowed, toolPathViolation } from './accessPolicy.js';
+import { ensureSandboxDir } from './sandbox.js';
 import { DATA_DIR } from './paths.js';
 import { getGitChanges, getGitSummary } from './gitInfo.js';
 
@@ -1051,6 +1052,13 @@ function startTurn(user, params) {
   const modelId = model || getDefaultModelId();
   const provider = providerOf(modelId);
   const providerName = PROVIDERS[provider].name;
+  // Usuarios aislados: solo Claude, que ejecuta sus comandos dentro del sandbox
+  const sandboxDir = isRestricted(user) ? ensureSandboxDir(owner) : null;
+  if (sandboxDir && provider !== 'claude') {
+    const message = `Tu usuario trabaja en un espacio aislado y solo puede usar los modelos de Claude. Elige uno de Claude para continuar.`;
+    sendToUser(owner, { type: 'task_error', sessionId: sessionId || null, message: { role: 'assistant', status: 'error', error: message }, error: { message } });
+    return;
+  }
 
   // La herramienta del proveedor es opcional (se instala desde Ajustes): avisar en vez de fallar al lanzarla
   const neededTool = provider === 'gemini' && (getGeminiBackend() === 'antigravity' || modelId.startsWith('agy:')) ? 'agy' : provider;
@@ -1168,6 +1176,10 @@ function startTurn(user, params) {
         // El revisor solo lee: Claude con una política que aprueba lecturas y deniega el resto; los demás, en solo lectura
         run: (opts) => {
           const reviewerClaude = reviewer.provider === 'claude';
+          if (sandboxDir && !reviewerClaude) {
+            opts.onError(new Error('La revisión con otros modelos no está disponible en un espacio aislado.'));
+            return;
+          }
           const secret = reviewerClaude
             ? registerTask({
                 owner,
@@ -1181,6 +1193,7 @@ function startTurn(user, params) {
             return executeWithProvider(reviewer.provider, {
               ...opts,
               workspace: targetWs,
+              sandboxDir,
               owner: reviewKey(owner, currentSession.id),
               restricted: true,
               permissionMode: reviewerClaude ? 'manual' : 'plan',
@@ -1307,6 +1320,7 @@ function startTurn(user, params) {
       sessionId: resumeId,
       owner,
       restricted: isRestricted(user),
+      sandboxDir,
       permissionMode: mode,
       permissionBridge: { url: permissionCallbackUrl(), secret: permissionSecret, ...(canCreateProjects ? { actionUrl: permissionCallbackUrl('action') } : {}) },
       model: model || null,

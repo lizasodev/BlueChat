@@ -6,6 +6,7 @@ import { fileURLToPath } from 'url';
 import { DATA_DIR } from './paths.js';
 import { toolBinary } from './toolsManager.js';
 import { needsTextExtraction, extractText } from './attachmentText.js';
+import { sandboxSettings, sandboxEnv } from './sandbox.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -59,13 +60,14 @@ const MAX_ATTACHMENT_BYTES = 15 * 1024 * 1024;
  * Escribir los adjuntos en una carpeta temporal del sistema (se borra al terminar la tarea).
  * No se guardan en el workspace ni en el historial.
  */
-export function writeTempAttachments(attachments) {
+export function writeTempAttachments(attachments, baseDir = null) {
   if (!Array.isArray(attachments) || attachments.length === 0) return null;
   if (attachments.length > MAX_ATTACHMENTS) {
     throw new Error(`Máximo ${MAX_ATTACHMENTS} archivos adjuntos por mensaje.`);
   }
 
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bluechat-'));
+  if (baseDir) fs.mkdirSync(baseDir, { recursive: true });
+  const dir = fs.mkdtempSync(path.join(baseDir || os.tmpdir(), 'bluechat-'));
   const files = [];
   try {
     attachments.forEach((att, i) => {
@@ -326,6 +328,7 @@ export function executeTask({
   effort,
   outputStyle,
   customInstructions,
+  sandboxDir,
   onEvent,
   onDone,
   onError
@@ -365,9 +368,10 @@ export function executeTask({
 
   const taskId = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
-  const targetDir = workspace && fs.existsSync(workspace) ? workspace : projectRoot;
+  if (sandboxDir) fs.mkdirSync(sandboxDir, { recursive: true });
+  const targetDir = workspace && fs.existsSync(workspace) ? workspace : (sandboxDir || projectRoot);
 
-  const temp = writeTempAttachments(attachments);
+  const temp = writeTempAttachments(attachments, sandboxDir ? path.join(sandboxDir, '.adjuntos') : null);
   if (temp) {
     // En una sola línea: cmd.exe /c corta los argumentos con saltos de línea
     prompt = `${prompt} [Archivos adjuntos por el usuario (léelos con la herramienta Read): ${temp.files.join(' , ')}]`;
@@ -420,9 +424,17 @@ export function executeTask({
   }
 
   // Estilo de respuesta (se pasa como archivo de settings para evitar problemas de comillas en cmd.exe)
-  const stylePath = getOutputStyleSettingsFile(outputStyle);
-  if (stylePath) {
-    args.push('--settings', stylePath);
+  let sandboxSettingsPath = null;
+  if (sandboxDir) {
+    // Usuario aislado: comandos dentro del sandbox y archivos solo en su carpeta (el estilo va en el mismo archivo)
+    sandboxSettingsPath = path.join(tmpDir, `sandbox-${taskId}.json`);
+    const settings = sandboxSettings(sandboxDir, temp ? [temp.dir] : []);
+    if (OUTPUT_STYLES.includes(outputStyle)) settings.outputStyle = outputStyle;
+    fs.writeFileSync(sandboxSettingsPath, JSON.stringify(settings), { encoding: 'utf-8', mode: 0o600 });
+    args.push('--settings', sandboxSettingsPath);
+  } else {
+    const stylePath = getOutputStyleSettingsFile(outputStyle);
+    if (stylePath) args.push('--settings', stylePath);
   }
 
   // Instrucciones personalizadas (archivo temporal, se borra al terminar la tarea)
@@ -463,15 +475,16 @@ export function executeTask({
   // En Linux/macOS el binario se ejecuta directamente (manejado por el shebang de node)
   const isWin = process.platform === 'win32';
   const bin = getClaudeBinary();
+  const childEnv = sandboxDir ? sandboxEnv(cleanEnv, sandboxDir) : cleanEnv;
   const child = isWin
     ? spawn('cmd.exe', ['/c', bin, ...args], {
         cwd: targetDir,
-        env: cleanEnv,
+        env: childEnv,
         stdio: ['ignore', 'pipe', 'pipe']
       })
     : spawn(bin, args, {
         cwd: targetDir,
-        env: cleanEnv,
+        env: childEnv,
         stdio: ['ignore', 'pipe', 'pipe']
       });
 
@@ -608,6 +621,7 @@ export function executeTask({
 
   const cleanupInstructions = () => {
     if (instructionsPath) fs.rm(instructionsPath, { force: true }, () => {});
+    if (sandboxSettingsPath) fs.rm(sandboxSettingsPath, { force: true }, () => {});
     if (mcpConfigPath) fs.rm(mcpConfigPath, { force: true }, () => {});
   };
   child.once('close', cleanupInstructions);

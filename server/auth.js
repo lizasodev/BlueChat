@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import { sandboxDirFor } from './sandbox.js';
 import fs from 'fs';
 import path from 'path';
 import { DATA_DIR } from './paths.js';
@@ -149,9 +150,11 @@ function publicUser(username) {
     role: 'user',
     googleEmail: u.googleEmail || undefined,
     mustChangePassword: !!u.mustChangePassword,
-    roots: [...(u.roots || [])],
-    allowedModes: [...(u.allowedModes || DEFAULT_USER_MODES)],
-    monthlyLimitUSD: typeof u.monthlyLimitUSD === 'number' ? u.monthlyLimitUSD : null,
+    // Todos los usuarios que no son el admin trabajan aislados en su carpeta
+    sandboxed: true,
+    roots: [sandboxDirFor(username)],
+    allowedModes: [...EXECUTION_MODES],
+    monthlyLimitUSD: null,
     createdAt: u.createdAt || null
   };
 }
@@ -214,9 +217,10 @@ export function createUser({ username, password, roots, allowedModes, monthlyLim
     password: hashPassword(validateNewPassword(password)),
     // La contraseña la pone el admin: el usuario tendrá que cambiarla al entrar
     mustChangePassword: true,
-    roots: normalizeRoots(roots),
-    allowedModes: normalizeModes(allowedModes ?? DEFAULT_USER_MODES),
-    monthlyLimitUSD: normalizeLimit(monthlyLimitUSD),
+    // Espacio aislado: su propia carpeta, todos los modos (los comandos van dentro del sandbox) y sin límite
+    roots: [sandboxDirFor(name)],
+    allowedModes: [...EXECUTION_MODES],
+    monthlyLimitUSD: null,
     createdAt: Date.now(),
     updatedAt: Date.now()
   };

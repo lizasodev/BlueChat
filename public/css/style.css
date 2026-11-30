@@ -6579,3 +6579,15 @@ kbd {
 /* Cada servidor con su dino: azul en BlueChat, morado en BetaChat */
 img.server-dot { display: block; object-fit: cover; background: #0b1220; padding: 0; }
 img.server-dot-betachat { background: #0b1220; filter: hue-rotate(60deg) saturate(1.4); }
+
+/* Aviso de espacio aislado en el formulario de usuario */
+.sandbox-note {
+  display: flex; gap: 12px; align-items: flex-start;
+  padding: 12px 14px; border-radius: 14px;
+  background: color-mix(in srgb, #1e63f0 8%, transparent);
+  border: 1px solid color-mix(in srgb, #1e63f0 22%, transparent);
+}
+.sandbox-note svg { width: 20px; height: 20px; flex-shrink: 0; color: #1e63f0; margin-top: 2px; }
+.sandbox-note div { display: flex; flex-direction: column; gap: 3px; }
+.sandbox-note strong { font-size: .92rem; }
+.sandbox-note span { font-size: .82rem; color: var(--text-2); line-height: 1.45; }

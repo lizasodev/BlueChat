@@ -5437,7 +5437,7 @@ function renderUsersList() {
           <div class="user-row-meta">
             ${admin
               ? 'Acceso completo · se configura desde el .env'
-              : `${u.roots.map(r => `<code>${escapeHtml(r)}</code>`).join(' ')}<br>${u.allowedModes.map(m => escapeHtml(MODE_SHORT_LABELS[m] || m)).join(' · ')} · ${escapeHtml(limit)}`}
+              : u.sandboxed ? `Espacio aislado · ${escapeHtml(formatUsd(u.monthSpentUSD || 0))} este mes` : `${u.roots.map(r => `<code>${escapeHtml(r)}</code>`).join(' ')}<br>${u.allowedModes.map(m => escapeHtml(MODE_SHORT_LABELS[m] || m)).join(' · ')} · ${escapeHtml(limit)}`}
           </div>
         </div>
         ${admin ? '' : `
@@ -5506,7 +5506,7 @@ function showUserForm(user = null) {
 
   document.getElementById('btn-users-secondary').textContent = 'Volver';
   document.getElementById('btn-users-primary').textContent = isNew ? 'Crear usuario' : 'Guardar cambios';
-  (isNew ? nameInput : document.getElementById('user-form-roots')).focus();
+  (isNew ? nameInput : document.getElementById('user-form-password')).focus();
 }
 
 function setUserFormStatus(message) {
@@ -5519,12 +5519,8 @@ function setUserFormStatus(message) {
 async function submitUserForm() {
   const isNew = editingUser === '';
   const password = document.getElementById('user-form-password').value;
-  const limitRaw = document.getElementById('user-form-limit').value.trim();
-  const body = {
-    roots: document.getElementById('user-form-roots').value.split(/\r?\n/).map(s => s.trim()).filter(Boolean),
-    allowedModes: [...document.querySelectorAll('#user-form-modes input:checked')].map(cb => cb.value),
-    monthlyLimitUSD: limitRaw === '' ? null : Number(limitRaw)
-  };
+  // Usuarios aislados: carpeta, modos y límite los pone el servidor
+  const body = {};
   if (isNew) {
     body.username = document.getElementById('user-form-name').value.trim();
     body.password = password;

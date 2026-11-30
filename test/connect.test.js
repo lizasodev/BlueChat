@@ -6,7 +6,7 @@ import path from 'node:path';
 import test from 'node:test';
 import express from 'express';
 
-test('Connect verifica Google, crea una cuenta restringida y reutiliza su identidad', async t => {
+test('Connect verifica Google, crea una cuenta aislada y reutiliza su identidad', async t => {
   const directory = await mkdtemp(path.join(tmpdir(), 'bluechat-connect-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   Object.assign(process.env, {
@@ -87,8 +87,9 @@ test('Connect verifica Google, crea una cuenta restringida y reutiliza su identi
   const login = await finish(first);
   const user = getUserFromToken(login.token);
   assert.equal(user.role, 'user');
-  assert.deepEqual(user.roots, []);
-  assert.equal(user.monthlyLimitUSD, 0);
+  assert.equal(user.sandboxed, true);
+  assert.equal(user.roots.length, 1);
+  assert.ok(user.roots[0].endsWith(user.username));
   assert.equal(user.googleEmail, profile.email);
   const qr = await request(origin + '/qr', { headers: { Authorization: 'Bearer ' + login.token } });
   assert.equal(qr.status, 200);
