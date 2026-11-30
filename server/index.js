@@ -888,7 +888,7 @@ app.get('/api/files/thumb', requireAuth, (req, res) => {
     if (!stat.isFile() || path.extname(resolved).toLowerCase() !== '.pdf') return res.status(404).end();
     const key = crypto.createHash('sha1').update(`${resolved}:${stat.mtimeMs}:${stat.size}`).digest('hex');
     const out = path.join(THUMBS_DIR, key);
-    const send = () => res.set({ 'Cache-Control': 'private, max-age=86400', 'Content-Type': 'image/png' }).sendFile(`${out}.png`);
+    const send = () => res.set({ 'Cache-Control': 'private, max-age=86400', 'Content-Type': 'image/png' }).sendFile(`${out}.png`, { dotfiles: 'allow' });
     if (fs.existsSync(`${out}.png`)) return send();
     fs.mkdirSync(THUMBS_DIR, { recursive: true });
     execFile('pdftoppm', ['-png', '-f', '1', '-l', '1', '-scale-to', '480', '-singlefile', resolved, out], { timeout: 15000 }, (err) => {
