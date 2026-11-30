@@ -1,4 +1,5 @@
 import { renderMarkdown, escapeHtml } from './markdown.js?v=pdf-download-2';
+import { renderServerSwitch } from './servers.js?v=1';
 import { PROJECT_ICONS, PROJECT_COLORS, projectIconSvg } from './projectIcons.js?v=2';
 
 // ==========================================================================
@@ -5187,7 +5188,8 @@ function setupShell() {
     });
   });
 
-  bindDropdown('dropdown-user', 'btn-sidebar-user-pill', () => loadPlanLimits());
+  bindDropdown('dropdown-user', 'btn-sidebar-user-pill', () => { loadPlanLimits(); renderServerSwitch(document.getElementById('user-server-switch')); });
+  renderServerSwitch(document.getElementById('login-server-switch'));
   document.getElementById('btn-edit-display-name')?.addEventListener('click', openPersonalizeModal);
   document.getElementById('user-plan-limits')?.addEventListener('click', openUsageModal);
   document.getElementById('plan-chip')?.addEventListener('click', openUsageModal);

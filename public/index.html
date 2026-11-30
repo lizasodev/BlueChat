@@ -178,6 +178,10 @@
           <span>Entrar</span><svg class="btn-login-arrow"><use href="#i-arrow-right"/></svg>
         </button>
       </form>
+      <div class="login-servers">
+        <div class="server-section-label">Servidor</div>
+        <div class="server-switch" id="login-server-switch"></div>
+      </div>
 
       <ul class="login-notes">
         <li><span class="login-note-icon"><svg><use href="#i-lock"/></svg></span><span><strong>Conexión cifrada</strong>Con tu propio servidor</span></li>
@@ -312,6 +316,8 @@
 
           <div class="dropdown-menu user-menu" id="menu-user" role="menu">
             <div class="user-menu-email" id="user-menu-email"></div>
+            <div class="server-section-label">Servidor</div>
+            <div class="server-switch" id="user-server-switch"></div>
             <button type="button" class="menu-row" id="btn-user-personalize">
               <svg><use href="#i-sliders"/></svg><span>Personalizar</span>
             </button>

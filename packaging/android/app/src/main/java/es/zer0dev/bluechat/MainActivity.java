@@ -65,6 +65,8 @@ public class MainActivity extends Activity {
     private static final String KEY_SERVER = "server_url";
     /** Servidor al que se conecta la app sin preguntar */
     private static final String DEFAULT_SERVER = "https://bluechat.zer0dev.es";
+    // Servidores de BlueChat: al tocar uno en la web se cambia dentro de la app y se recuerda
+    private static final String[] KNOWN_SERVERS = { "https://bluechat.zer0dev.es", "https://betachat.zer0dev.es" };
     private static final int FILE_REQUEST = 1;
 
     private final ExecutorService io = Executors.newSingleThreadExecutor();
@@ -348,6 +350,14 @@ public class MainActivity extends Activity {
         root.addView(errorView, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
     }
 
+    private static String knownServer(Uri uri) {
+        if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null || uri.getPort() != -1) return null;
+        for (String known : KNOWN_SERVERS) {
+            if (uri.getHost().equalsIgnoreCase(Uri.parse(known).getHost())) return known;
+        }
+        return null;
+    }
+
     private boolean isServerUrl(Uri uri) {
         Uri server = Uri.parse(serverUrl);
         return server.getScheme() != null && server.getScheme().equalsIgnoreCase(uri.getScheme())
@@ -359,6 +369,14 @@ public class MainActivity extends Activity {
         @Override
         public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
             Uri uri = request.getUrl();
+            if (request.isForMainFrame() && !isServerUrl(uri)) {
+                String other = knownServer(uri);
+                if (other != null) {
+                    serverUrl = other;
+                    prefs().edit().putString(KEY_SERVER, other).apply();
+                    return false;
+                }
+            }
             boolean sameServer = isServerUrl(uri);
             boolean opensGoogle = sameServer && "https".equalsIgnoreCase(uri.getScheme())
                     && "/api/connect/google".equals(uri.getPath());
