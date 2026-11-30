@@ -68,7 +68,7 @@ export async function previewFile(file) {
   if (['xlsx', 'xlsm'].includes(ext)) return { type: 'html', html: await run('python3', ['-c', XLSX_SCRIPT, file]) };
   if (['docx', 'odt', 'rtf', 'html', 'htm', 'epub'].includes(ext)) {
     // Imágenes del documento incrustadas como data: para que se vean sin más peticiones
-    const html = await run('pandoc', [file, '-t', 'html5', '--embed-resources', '--standalone', '--metadata', 'title= ']);
+    const html = await run('pandoc', [file, '-t', 'html5', '--embed-resources', '--standalone', '--metadata', 'pagetitle=documento']);
     const body = /<body[^>]*>([\s\S]*)<\/body>/i.exec(html);
     return { type: 'html', html: (body ? body[1] : html).slice(0, 8 * 1024 * 1024) };
   }
