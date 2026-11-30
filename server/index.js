@@ -622,7 +622,8 @@ app.get('/api/models', requireAuth, async (req, res) => {
   await waitForCodexCatalog();
   res.json({
     success: true,
-    models: catalog(getAvailableModels()),
+    // Usuarios aislados: solo los modelos de Claude (los únicos que corren dentro del sandbox)
+    models: catalog(getAvailableModels()).filter(m => !isRestricted(req.user) || providerOf(m.id) === 'claude'),
     defaultModel: getDefaultModelId()
   });
 });
@@ -635,7 +636,8 @@ app.post('/api/providers/gemini-backend', requireAuth, requireAdmin, async (req,
     res.json({
       success: true,
       providers: getProvidersStatus(),
-      models: catalog(getAvailableModels()),
+      // Usuarios aislados: solo los modelos de Claude (los únicos que corren dentro del sandbox)
+    models: catalog(getAvailableModels()).filter(m => !isRestricted(req.user) || providerOf(m.id) === 'claude'),
       defaultModel: getDefaultModelId()
     });
   } catch (err) {

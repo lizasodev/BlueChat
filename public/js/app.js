@@ -3955,10 +3955,10 @@ function openModelPicker() {
         <div class="mp2-list" role="listbox"></div>
       </div>
       <aside class="mp2-effort"></aside>
-      <footer class="mp2-foot">
+      ${isAdminUser() ? `<footer class="mp2-foot">
         <button type="button" class="mp2-link" data-act="add"><svg><use href="#i-plus"/></svg>Añadir modelo</button>
         <button type="button" class="mp2-link" data-act="sync"><svg><use href="#i-refresh"/></svg>Sincronizar</button>
-      </footer>
+      </footer>` : ''}
     </div>`;
   const panel = root.querySelector('.mp2');
   const rail = root.querySelector('.mp2-rail');
