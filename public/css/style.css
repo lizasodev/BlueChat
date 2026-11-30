@@ -5265,8 +5265,7 @@ kbd {
 .composer-toolbar .toolbar-left {
   gap: 2px;
   flex-wrap: nowrap;
-  overflow-x: auto;
-  scrollbar-width: none;
+  overflow: visible; /* con auto recortaba los menús de Carpeta y Estilo */
 }
 
 .composer-toolbar .chip-btn,
