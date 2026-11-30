@@ -1914,8 +1914,36 @@ function appendAssistantMsgStatic(msg) {
     }
   }
 
+  appendFileCards(row, msg.files);
   messagesContainer.appendChild(row);
   appendCostFooter(row, msg.cost);
+}
+
+// Archivos que ha creado la respuesta (como en ChatGPT): tarjeta para abrir o descargar; las imágenes, con miniatura
+const FILE_KIND_LABEL = { pdf: 'PDF', doc: 'Documento', sheet: 'Hoja de cálculo', slides: 'Presentación', image: 'Imagen' };
+function appendFileCards(row, files) {
+  if (!row || !Array.isArray(files) || !files.length) return;
+  row.querySelector('.chat-files')?.remove();
+  const box = document.createElement('div');
+  box.className = 'chat-files';
+  for (const file of files) {
+    const card = document.createElement('div');
+    card.className = `chat-file kind-${file.kind}`;
+    card.innerHTML = `
+      <button type="button" class="chat-file-main" title="Abrir ${escapeHtml(file.name)}">
+        <span class="chat-file-icon">${file.kind === 'image' ? '<img alt="">' : escapeHtml((file.name.split('.').pop() || '').toUpperCase().slice(0, 4))}</span>
+        <span class="chat-file-text"><span class="chat-file-name">${escapeHtml(file.name)}</span><span class="chat-file-meta">${escapeHtml(FILE_KIND_LABEL[file.kind] || 'Archivo')} · ${escapeHtml(formatBytes(file.size || 0))}</span></span>
+      </button>
+      <button type="button" class="chat-file-dl" title="Descargar" aria-label="Descargar ${escapeHtml(file.name)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14"/></svg></button>`;
+    card.querySelector('.chat-file-main').addEventListener('click', () => openLibraryFile(file));
+    card.querySelector('.chat-file-dl').addEventListener('click', () => openLibraryFile(file, { download: true }));
+    if (file.kind === 'image') {
+      fetchLibraryFile(file).then(blob => { card.querySelector('.chat-file-icon img').src = URL.createObjectURL(blob); }).catch(() => {});
+    }
+    box.appendChild(card);
+  }
+  const bubble = row.querySelector('.msg-bubble') || row;
+  bubble.appendChild(box);
 }
 
 function scrollToBottom() {
@@ -2733,6 +2761,7 @@ function handleWsMessage(data) {
           currentTextElement.textContent = currentAccumulatedText;
         }
       }
+      if (currentAssistantElement && data.message) appendFileCards(currentAssistantElement, data.message.files);
       if (currentAssistantElement && data.message) appendCostFooter(currentAssistantElement, data.message.cost);
       setRunning(false);
       currentAssistantElement = null;

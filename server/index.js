@@ -960,6 +960,8 @@ app.get('/api/library', requireAuth, (req, res) => {
     ...getAllSessions(user.username).filter(s => !s.incognito).map(s => ({ path: s.workspace })),
     { path: getCurrentWorkspace(user) }
   ];
+  // Usuarios aislados: toda su carpeta (incluidas las subcarpetas) va primero
+  if (isRestricted(user) && user.roots?.[0]) folders.unshift({ path: user.roots[0], label: 'Mis archivos', depth: 3 });
   try {
     res.json({ success: true, files: listLibrary(user, folders) });
   } catch (err) {
@@ -1275,6 +1277,13 @@ function startTurn(user, params) {
     if (result.sessionId) {
       setProviderSessionId(currentSession.id, provider, result.sessionId);
     }
+
+    // Archivos (PDF, documentos, imágenes…) creados o cambiados en esta respuesta: salen como tarjetas en el chat
+    try {
+      const since = Number(assistantMsg.id) - 2000;
+      const made = listLibrary(user, [{ path: targetWs, depth: 3 }]).filter(f => f.modifiedAt >= since).slice(0, 8);
+      if (made.length) assistantMsg.files = made.map(({ name, relative, root, kind, size }) => ({ name, relative, root, kind, size }));
+    } catch {}
 
     addMessageToSession(currentSession.id, assistantMsg);
 
