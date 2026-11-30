@@ -6575,3 +6575,7 @@ kbd {
 .login-servers .server-section-label { padding-left: 4px; }
 .login-servers .server-switch { padding: 0; gap: 6px; }
 .login-servers .server-row { border: 1px solid var(--border); }
+
+/* Cada servidor con su dino: azul en BlueChat, morado en BetaChat */
+img.server-dot { display: block; object-fit: cover; background: #0b1220; padding: 0; }
+img.server-dot-betachat { background: #0b1220; filter: hue-rotate(60deg) saturate(1.4); }

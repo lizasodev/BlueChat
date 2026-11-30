@@ -15,7 +15,7 @@ export function renderServerSwitch(container) {
   const current = currentServer();
   container.innerHTML = SERVERS.map(s => `
     <a class="server-row${current?.id === s.id ? ' current' : ''}" href="${esc(s.url)}/" data-server="${esc(s.id)}">
-      <span class="server-dot server-dot-${esc(s.id)}">${esc(s.name[0])}</span>
+      <img class="server-dot server-dot-${esc(s.id)}" src="/logo-mark.png?v=1" alt="" aria-hidden="true">
       <span class="server-text"><span class="server-name">${esc(s.name)}</span><span class="server-desc">${esc(new URL(s.url).host)}</span></span>
       ${current?.id === s.id ? '<span class="server-here">Aquí</span>' : '<svg class="server-go"><use href="#i-chevron-right"/></svg>'}
     </a>`).join('');
