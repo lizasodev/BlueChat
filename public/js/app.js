@@ -5160,7 +5160,10 @@ function setupShell() {
   window.addEventListener('pagehide', () => discardIncognitoSession({ keepalive: true }));
 
   // Menú "+"
-  bindDropdown('dropdown-plus', 'btn-composer-plus');
+  bindDropdown('dropdown-plus', 'btn-composer-plus', () => {
+    const name = document.getElementById('plus-folder-name');
+    if (name) name.textContent = document.getElementById('input-ws-name')?.textContent || '';
+  });
   document.getElementById('btn-plus-commands')?.addEventListener('click', () => {
     promptInput.value = '/';
     promptInput.focus();
@@ -5168,6 +5171,7 @@ function setupShell() {
     handlePromptInputSlash();
   });
   document.getElementById('btn-plus-folder')?.addEventListener('click', openWorkspaceModal);
+  document.getElementById('btn-plus-attach')?.addEventListener('click', () => attachInput.click());
   document.getElementById('btn-plus-incognito')?.addEventListener('click', () => setIncognito(!incognitoMode));
 
   // Proyecto, estilo y usuario

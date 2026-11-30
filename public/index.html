@@ -415,15 +415,22 @@
                     <svg><use href="#i-plus"/></svg>
                   </button>
                   <div class="dropdown-menu plus-menu" id="menu-plus" role="menu">
+                    <button type="button" class="menu-row only-mobile" id="btn-plus-attach">
+                      <svg><use href="#i-paperclip"/></svg><span>Adjuntar archivos o fotos</span>
+                    </button>
                     <button type="button" class="menu-row" id="btn-plus-commands">
                       <svg><use href="#i-slash"/></svg><span>Comandos</span><kbd>/</kbd>
                     </button>
                     <button type="button" class="menu-row" id="btn-plus-folder">
-                      <svg><use href="#i-folder"/></svg><span>Cambiar carpeta del proyecto</span>
+                      <svg><use href="#i-folder"/></svg><span>Cambiar carpeta del proyecto</span><small class="plus-folder-name only-mobile" id="plus-folder-name"></small>
                     </button>
                     <button type="button" class="menu-row" id="btn-plus-incognito">
                       <svg><use href="#i-ghost"/></svg><span id="plus-incognito-label">Chat incógnito</span>
                     </button>
+                    <div class="plus-section only-mobile">Estilo de respuesta</div>
+                    <button type="button" class="menu-row output-option only-mobile" data-value="default"><svg><use href="#i-text"/></svg><span>Predeterminado</span><svg class="plus-check"><use href="#i-check"/></svg></button>
+                    <button type="button" class="menu-row output-option only-mobile" data-value="Explanatory"><svg><use href="#i-text"/></svg><span>Explicativo</span><svg class="plus-check"><use href="#i-check"/></svg></button>
+                    <button type="button" class="menu-row output-option only-mobile" data-value="Learning"><svg><use href="#i-text"/></svg><span>Aprendizaje</span><svg class="plus-check"><use href="#i-check"/></svg></button>
                   </div>
                 </div>
               </div>
