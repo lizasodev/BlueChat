@@ -880,6 +880,7 @@ app.get('/api/files/download', requireAuth, (req, res) => {
 // Miniatura de la primera página de un PDF (para Archivos), con pdftoppm y guardada en caché
 const THUMBS_DIR = path.join(DATA_DIR, '.thumbs');
 app.get('/api/files/thumb', requireAuth, (req, res) => {
+  res.set('Cache-Control', 'no-store'); // los errores no se guardan; la miniatura buena cambia la cabecera
   try {
     const base = fs.realpathSync(String(req.query.workspace || getCurrentWorkspace(req.user)));
     const resolved = fs.realpathSync(path.resolve(base, String(req.query.path || '')));
