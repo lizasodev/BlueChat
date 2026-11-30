@@ -312,9 +312,17 @@ const LOOPBACK_ADDRESSES = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
  * que CF-Connecting-IP o X-Real-IP, las puede traer el propio cliente (Tailscale Serve las deja pasar) y
  * servirían para esquivar el bloqueo o bloquear a otro. Y solo si la conexión viene de esta máquina.
  */
+// Proxies en otra dirección (p. ej. Caddy en Docker): BLUECHAT_TRUSTED_PROXIES="172.19.0.2,10.1." (IP exacta o
+// prefijo terminado en punto)
+function isTrustedProxy(peer) {
+  const ip = String(peer).replace(/^::ffff:/, '');
+  return String(process.env.BLUECHAT_TRUSTED_PROXIES || '').split(',').map(v => v.trim()).filter(Boolean)
+    .some(t => (t.endsWith('.') ? ip.startsWith(t) : ip === t));
+}
+
 export function clientIp(req) {
   const peer = req?.socket?.remoteAddress || req?.ip || '';
-  if (LOOPBACK_ADDRESSES.has(peer)) {
+  if (LOOPBACK_ADDRESSES.has(peer) || isTrustedProxy(peer)) {
     const hops = String(req.headers?.['x-forwarded-for'] || '').split(',').map(v => v.trim()).filter(Boolean);
     const nearest = hops.at(-1);
     if (nearest && /^[0-9a-fA-F:.]{2,45}$/.test(nearest)) return nearest;
