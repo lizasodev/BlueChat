@@ -597,6 +597,17 @@
         </div>
       </footer>
     </div>
+
+    <!-- Vista previa de archivos (PDF, Word, Excel, imágenes…) a la derecha del chat -->
+    <aside class="file-panel" id="file-panel" hidden aria-label="Vista previa del archivo">
+      <header class="file-panel-head">
+        <span class="file-panel-icon" id="file-panel-icon"></span>
+        <div class="file-panel-title"><span id="file-panel-name"></span><small id="file-panel-meta"></small></div>
+        <button type="button" class="icon-btn" id="file-panel-download" title="Descargar" aria-label="Descargar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14"/></svg></button>
+        <button type="button" class="icon-btn" id="file-panel-close" title="Cerrar" aria-label="Cerrar vista previa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      </header>
+      <div class="file-panel-body" id="file-panel-body"></div>
+    </aside>
   </div>
 
   <!-- ====================================================================

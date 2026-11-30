@@ -1132,6 +1132,7 @@ async function fetchLibraryFile(file) {
 }
 
 async function openLibraryFile(file, { download = false } = {}) {
+  if (!download) return openFilePanel(file);
   const viewer = download ? null : window.open('about:blank', '_blank');
   if (!download && !viewer) return showToast('Permite las ventanas emergentes para abrir el archivo.');
   if (viewer) viewer.opener = null;
@@ -1950,6 +1951,97 @@ function appendFileCards(row, files) {
   const bubble = row.querySelector('.msg-bubble') || row;
   bubble.appendChild(box);
 }
+
+// --- Panel de vista previa (a la derecha del chat) ------------------------------
+let filePanelFile = null;
+let filePanelUrls = [];
+let filePanelHadSidebar = false;
+
+function filePanelQuery(file) {
+  return `path=${encodeURIComponent(file.relative)}&workspace=${encodeURIComponent(file.root)}`;
+}
+
+function closeFilePanel() {
+  const panel = document.getElementById('file-panel');
+  if (!panel || panel.hidden) return;
+  panel.hidden = true;
+  document.documentElement.classList.remove('file-panel-open');
+  filePanelUrls.forEach(u => URL.revokeObjectURL(u));
+  filePanelUrls = [];
+  filePanelFile = null;
+  // La barra lateral vuelve como estaba
+  if (!filePanelHadSidebar) setSidebarCollapsed(false);
+}
+
+async function openFilePanel(file) {
+  const panel = document.getElementById('file-panel');
+  const body = document.getElementById('file-panel-body');
+  if (!panel || !body) return;
+  if (mainApp.classList.contains('library-open')) closeLibrary();
+  closeMobileSidebar();
+  if (panel.hidden) filePanelHadSidebar = document.documentElement.classList.contains('sidebar-collapsed');
+  filePanelUrls.forEach(u => URL.revokeObjectURL(u));
+  filePanelUrls = [];
+  filePanelFile = file;
+  panel.hidden = false;
+  document.documentElement.classList.add('file-panel-open');
+  setSidebarCollapsed(true);
+  const ext = (file.name.split('.').pop() || '').toUpperCase().slice(0, 4);
+  const icon = document.getElementById('file-panel-icon');
+  icon.textContent = ext;
+  icon.className = `file-panel-icon kind-${file.kind}`;
+  document.getElementById('file-panel-name').textContent = file.name;
+  document.getElementById('file-panel-meta').textContent = `${FILE_KIND_LABEL[file.kind] || 'Archivo'} · ${formatBytes(file.size || 0)}`;
+  body.className = 'file-panel-body';
+  body.innerHTML = '<div class="file-panel-loading"><span></span>Cargando vista previa…</div>';
+  const still = () => filePanelFile === file;
+  try {
+    const res = await authFetch(`/api/files/preview?${filePanelQuery(file)}`);
+    const data = await res.json();
+    if (!still()) return;
+    if (!data.success) throw new Error(data.error || 'No se puede abrir');
+    if (data.type === 'pdf') {
+      body.classList.add('is-pages');
+      body.innerHTML = Array.from({ length: data.pages }, (_, i) => `<div class="file-page" data-n="${i + 1}"><img alt="Página ${i + 1}"></div>`).join('');
+      // Páginas en orden, de una en una, para que la primera salga enseguida
+      for (const el of body.querySelectorAll('.file-page')) {
+        const r = await authFetch(`/api/files/page?${filePanelQuery(file)}&n=${el.dataset.n}`);
+        if (!still()) return;
+        if (!r.ok) { el.classList.add('failed'); continue; }
+        const url = URL.createObjectURL(await r.blob());
+        filePanelUrls.push(url);
+        el.querySelector('img').src = url;
+        el.classList.add('ready');
+      }
+    } else if (data.type === 'image') {
+      const url = URL.createObjectURL(await fetchLibraryFile(file));
+      if (!still()) return URL.revokeObjectURL(url);
+      filePanelUrls.push(url);
+      body.classList.add('is-image');
+      body.innerHTML = `<img src="${url}" alt="${escapeHtml(file.name)}">`;
+    } else if (data.type === 'markdown') {
+      body.classList.add('is-doc');
+      body.innerHTML = `<article class="file-doc">${renderMarkdown(data.text)}</article>`;
+    } else if (data.type === 'text') {
+      body.classList.add('is-doc');
+      body.innerHTML = `<pre class="file-text">${escapeHtml(data.text)}</pre>`;
+    } else if (data.type === 'html') {
+      body.classList.add('is-doc');
+      const clean = window.DOMPurify ? window.DOMPurify.sanitize(data.html, { FORBID_TAGS: ['style', 'form', 'input', 'button', 'iframe'], FORBID_ATTR: ['style'] }) : escapeHtml(data.html);
+      body.innerHTML = `<article class="file-doc">${clean}</article>`;
+    } else {
+      body.innerHTML = `<div class="file-panel-empty"><p>No hay vista previa para este tipo de archivo.</p><button type="button" class="btn-primary-terracotta" id="file-panel-dl2">Descargar</button></div>`;
+      body.querySelector('#file-panel-dl2').addEventListener('click', () => openLibraryFile(file, { download: true }));
+    }
+  } catch (err) {
+    if (!still()) return;
+    body.innerHTML = `<div class="file-panel-empty"><p>${escapeHtml(err.message || 'No se pudo cargar la vista previa.')}</p></div>`;
+  }
+}
+
+document.getElementById('file-panel-close')?.addEventListener('click', closeFilePanel);
+document.getElementById('file-panel-download')?.addEventListener('click', () => { if (filePanelFile) openLibraryFile(filePanelFile, { download: true }); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeFilePanel(); });
 
 function scrollToBottom() {
   chatViewport.scrollTop = chatViewport.scrollHeight;

@@ -44,6 +44,7 @@ import {
 import { createProject, projectToolHint, isProjectEdit } from './projectCreator.js';
 import { listProjects, createUserProject, updateProject, removeProject, registerProject } from './projectsStore.js';
 import { listLibrary } from './library.js';
+import { previewFile, pdfPageImage } from './filePreview.js';
 import { listTools, installTool, uninstallTool, setToolsNotifier, TOOL_IDS, toolAvailable, toolLabel } from './toolsManager.js';
 
 import {
@@ -896,6 +897,38 @@ app.get('/api/files/thumb', requireAuth, (req, res) => {
       if (err || !fs.existsSync(`${out}.png`)) return res.status(404).end();
       send();
     });
+  } catch {
+    res.status(404).end();
+  }
+});
+
+// Panel de vista previa: qué tipo de contenido tiene el archivo y, para los PDF, cada página como imagen
+function allowedFile(req) {
+  const base = fs.realpathSync(String(req.query.workspace || getCurrentWorkspace(req.user)));
+  const resolved = fs.realpathSync(path.resolve(base, String(req.query.path || '')));
+  if (!isPathAllowed(req.user, base) || !isPathAllowed(req.user, resolved) || !fs.statSync(resolved).isFile()) return null;
+  return resolved;
+}
+
+app.get('/api/files/preview', requireAuth, async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  try {
+    const file = allowedFile(req);
+    if (!file) return res.status(404).json({ success: false, error: 'Archivo no encontrado.' });
+    res.json({ success: true, ...(await previewFile(file)) });
+  } catch {
+    res.json({ success: true, type: 'none' });
+  }
+});
+
+app.get('/api/files/page', requireAuth, async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  try {
+    const file = allowedFile(req);
+    const page = Math.max(1, Math.min(40, parseInt(req.query.n, 10) || 1));
+    if (!file || path.extname(file).toLowerCase() !== '.pdf') return res.status(404).end();
+    const png = await pdfPageImage(file, page);
+    res.set({ 'Cache-Control': 'private, max-age=86400', 'Content-Type': 'image/png' }).sendFile(png, { dotfiles: 'allow' });
   } catch {
     res.status(404).end();
   }
