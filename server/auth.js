@@ -95,6 +95,18 @@ function loadCredentials() {
   return seeded;
 }
 
+// Espejo de cuentas (BetaChat): otro servidor copia aquí auth.json y users.json; se recargan al cambiar
+export const authMirrorOf = () => (process.env.BLUECHAT_AUTH_MIRROR_OF || '').trim() || null;
+if (authMirrorOf()) {
+  const reload = (file, apply) => fs.watchFile(file, { interval: 3000 }, (cur, prev) => {
+    if (cur.mtimeMs === prev.mtimeMs) return;
+    const data = readJson(file, null);
+    if (data && typeof data === 'object') apply(data);
+  });
+  reload(credentialsPath, (data) => { if (data.password && data.username) credentials = data; });
+  reload(usersPath, (data) => { users = data; });
+}
+
 export function getAdminUsername() {
   return credentials.username;
 }

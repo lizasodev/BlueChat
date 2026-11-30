@@ -102,6 +102,7 @@ import {
   isUsingDefaultPassword,
   listUsers,
   createUser,
+  authMirrorOf,
   updateUser,
   deleteUser
 } from './auth.js';
@@ -471,6 +472,14 @@ app.patch('/api/profile', requireAuth, async (req, res) => {
   const account = await getIdentityAccount(req.user, getAppMode());
   const profile = await resolveIdentityProfile(req.user, { account, configured });
   res.json({ success: true, profile });
+});
+
+// En un servidor espejo las cuentas se gestionan en el principal
+app.use(['/api/auth/change-password', '/api/users'], (req, res, next) => {
+  const main = authMirrorOf();
+  if (!main || req.method === 'GET') return next();
+  const host = main.replace(/^https?:\/\//, '');
+  res.status(409).json({ success: false, message: `Los usuarios y contraseñas se gestionan en ${host}. Cámbialo allí y aquí se actualiza en un minuto.`, error: `Los usuarios y contraseñas se gestionan en ${host}.` });
 });
 
 app.post('/api/auth/change-password', requireAuthAllowDefault, (req, res) => {
