@@ -6679,3 +6679,11 @@ img.server-dot-betachat { background: #0b1220; filter: hue-rotate(60deg) saturat
 }
 .chat-file-dl:hover { color: var(--accent, #1e63f0); }
 .chat-file-dl svg { width: 18px; height: 18px; }
+
+/* Primera página del PDF en Archivos: arriba centrada, como una hoja */
+.library-pdf-thumb {
+  background-position: top center;
+  background-color: #fff;
+  z-index: 1;
+}
+.library-preview .library-dl { z-index: 2; }

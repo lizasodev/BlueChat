@@ -4,6 +4,7 @@ import http from 'http';
 import { WebSocketServer, WebSocket } from 'ws';
 import fs from 'fs';
 import crypto from 'crypto';
+import { execFile } from 'child_process';
 import path from 'path';
 import os from 'os';
 import { spawn } from 'child_process';
@@ -873,6 +874,29 @@ app.get('/api/files/download', requireAuth, (req, res) => {
     });
   } catch {
     res.status(404).json({ error: 'Archivo no encontrado.' });
+  }
+});
+
+// Miniatura de la primera página de un PDF (para Archivos), con pdftoppm y guardada en caché
+const THUMBS_DIR = path.join(DATA_DIR, '.thumbs');
+app.get('/api/files/thumb', requireAuth, (req, res) => {
+  try {
+    const base = fs.realpathSync(String(req.query.workspace || getCurrentWorkspace(req.user)));
+    const resolved = fs.realpathSync(path.resolve(base, String(req.query.path || '')));
+    if (!isPathAllowed(req.user, base) || !isPathAllowed(req.user, resolved)) return res.status(403).end();
+    const stat = fs.statSync(resolved);
+    if (!stat.isFile() || path.extname(resolved).toLowerCase() !== '.pdf') return res.status(404).end();
+    const key = crypto.createHash('sha1').update(`${resolved}:${stat.mtimeMs}:${stat.size}`).digest('hex');
+    const out = path.join(THUMBS_DIR, key);
+    const send = () => res.set({ 'Cache-Control': 'private, max-age=86400', 'Content-Type': 'image/png' }).sendFile(`${out}.png`);
+    if (fs.existsSync(`${out}.png`)) return send();
+    fs.mkdirSync(THUMBS_DIR, { recursive: true });
+    execFile('pdftoppm', ['-png', '-f', '1', '-l', '1', '-scale-to', '480', '-singlefile', resolved, out], { timeout: 15000 }, (err) => {
+      if (err || !fs.existsSync(`${out}.png`)) return res.status(404).end();
+      send();
+    });
+  } catch {
+    res.status(404).end();
   }
 });
 

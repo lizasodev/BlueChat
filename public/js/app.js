@@ -1212,7 +1212,12 @@ function hydrateLibraryThumb(el) {
   const key = file.path + ':' + file.modifiedAt;
   const show = (url) => { el.style.backgroundImage = `url("${url}")`; el.classList.add('has-thumb'); };
   if (libraryThumbs.has(key)) return libraryThumbs.get(key).then(url => url && show(url));
-  const job = fetchLibraryFile(file).then(blob => URL.createObjectURL(blob)).catch(() => null);
+  // PDF: miniatura de la primera página hecha en el servidor; imágenes: el propio archivo
+  const fetchThumb = file.kind === 'pdf'
+    ? authFetch(`/api/files/thumb?path=${encodeURIComponent(file.relative)}&workspace=${encodeURIComponent(file.root)}`)
+        .then(r => { if (!r.ok) throw new Error(); return r.blob(); })
+    : fetchLibraryFile(file);
+  const job = fetchThumb.then(blob => URL.createObjectURL(blob)).catch(() => null);
   libraryThumbs.set(key, job);
   job.then(url => url && show(url));
 }
@@ -1238,7 +1243,7 @@ function drawLibrary() {
     const ext = f.name.split('.').pop().toUpperCase().slice(0, 4);
     const preview = f.kind === 'image'
       ? `<span class="library-thumb" data-thumb="${i}"></span>`
-      : `<span class="library-doc" style="--kc:${kind.color}"><span class="library-doc-page"><span class="library-doc-lines"></span><span class="library-doc-ext">${escapeHtml(ext)}</span></span></span>`;
+      : `<span class="library-doc" style="--kc:${kind.color}"><span class="library-doc-page"><span class="library-doc-lines"></span><span class="library-doc-ext">${escapeHtml(ext)}</span></span></span>${f.kind === 'pdf' ? `<span class="library-thumb library-pdf-thumb" data-thumb="${i}"></span>` : ''}`;
     return `<div class="library-card" data-i="${i}" role="button" tabindex="0" title="${escapeHtml(f.path)}">
       <div class="library-preview" style="--kc:${kind.color}">${preview}
         <button type="button" class="library-dl" data-dl="${i}" title="Descargar" aria-label="Descargar ${escapeHtml(f.name)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14"/></svg></button>
