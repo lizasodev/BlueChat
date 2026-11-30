@@ -53,8 +53,10 @@ export function sandboxSettings(dir, extraReadDirs = []) {
 /** Variables de entorno mínimas: sin contraseñas ni claves del servidor */
 export function sandboxEnv(env, dir) {
   const keep = ['PATH', 'LANG', 'LC_ALL', 'TERM', 'TZ', 'ANTHROPIC_API_KEY', 'CLAUDE_CONFIG_DIR', 'MCP_TOOL_TIMEOUT', 'NODE_EXTRA_CA_CERTS'];
-  const out = { HOME: os.homedir(), USER: process.env.USER || 'bluechat', TMPDIR: path.join(dir, '.tmp') };
+  const tmp = path.join(dir, '.tmp');
+  // La carpeta temporal del sandbox va dentro de la del usuario (el /tmp del servidor no se ve)
+  const out = { HOME: os.homedir(), USER: process.env.USER || 'bluechat', TMPDIR: tmp, CLAUDE_CODE_TMPDIR: tmp, CLAUDE_TMPDIR: tmp };
   for (const k of keep) if (env[k]) out[k] = env[k];
-  fs.mkdirSync(out.TMPDIR, { recursive: true });
+  fs.mkdirSync(tmp, { recursive: true });
   return out;
 }

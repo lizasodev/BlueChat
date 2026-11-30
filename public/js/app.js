@@ -1800,18 +1800,42 @@ function toolDetailHtml(tool, input) {
   return str ? `<pre class="claude-tool-body">${escapeHtml(str.slice(0, 1500))}</pre>` : '';
 }
 
+/**
+ * Paso en palabras sencillas (sin comandos ni rutas): lo que se enseña mientras trabaja
+ */
+function friendlyStep(tool, input) {
+  const i = input || {};
+  const file = i.file_path ? String(i.file_path).split(/[\\/]/).pop() : '';
+  switch (tool) {
+    case 'Read': return file ? `Leyendo ${file}` : 'Leyendo un archivo';
+    case 'Write': return file ? `Creando ${file}` : 'Creando un archivo';
+    case 'Edit':
+    case 'MultiEdit':
+    case 'NotebookEdit': return file ? `Editando ${file}` : 'Editando un archivo';
+    case 'Glob':
+    case 'Grep': return 'Buscando en los archivos';
+    case 'WebFetch': return 'Consultando una página';
+    case 'WebSearch': return 'Buscando en internet';
+    case 'Task':
+    case 'Agent': return 'Repartiendo el trabajo';
+    case 'TodoWrite': return 'Organizando los pasos';
+    case 'Bash': {
+      const c = String(i.command || '').toLowerCase();
+      if (/\b(pip|npm|apt|venv|install)\b/.test(c)) return 'Preparando herramientas';
+      if (/\.(pdf|docx?|xlsx?|pptx?|png|jpe?g|svg)\b|reportlab|fpdf|pandoc|matplotlib|libreoffice/.test(c)) return 'Generando el documento';
+      if (/^\s*(ls|cat|head|tail|find|stat|file|wc|echo)\b/.test(c)) return 'Revisando archivos';
+      if (/\b(python3?|node)\b/.test(c)) return 'Ejecutando un script';
+      return 'Trabajando';
+    }
+    default: return 'Trabajando';
+  }
+}
+
 function buildToolCard(t) {
-  const { verb, target } = describeTool(t.tool, t.input);
-  const card = document.createElement('details');
-  card.className = `claude-tool is-${t.status || 'running'}`;
-  card.innerHTML = `
-    <summary class="claude-tool-name">
-      <span class="tool-status"></span>
-      <span class="tool-verb">${escapeHtml(verb)}</span>
-      ${target ? `<code class="tool-target">${escapeHtml(target)}</code>` : ''}
-    </summary>
-    ${toolDetailHtml(t.tool, t.input)}
-  `;
+  // Solo una línea con lo que está haciendo; sin comandos ni nada que desplegar
+  const card = document.createElement('div');
+  card.className = `claude-tool claude-step is-${t.status || 'running'}`;
+  card.innerHTML = `<span class="tool-status"></span><span class="step-text">${escapeHtml(friendlyStep(t.tool, t.input))}</span>`;
   return card;
 }
 
