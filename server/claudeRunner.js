@@ -385,7 +385,9 @@ export function executeTask({
     '--verbose'
   ];
 
-  args.push('--permission-mode', CLI_PERMISSION_MODES[permissionMode] || 'default');
+  // Aislado y en Autónomo: sin preguntas ni clasificador (el sandbox y las reglas de bloqueo siguen aplicándose)
+  const cliMode = sandboxDir && permissionMode === 'auto' ? 'bypassPermissions' : (CLI_PERMISSION_MODES[permissionMode] || 'default');
+  args.push('--permission-mode', cliMode);
 
   // Cuando Claude Code necesita permiso lo pide a través del servidor MCP de BlueChat (y este, a la web).
   // La configuración va en un archivo temporal porque lleva el secreto de la tarea.
