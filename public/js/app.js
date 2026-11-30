@@ -1832,7 +1832,7 @@ function startStreamingAssistant() {
 
   row.innerHTML = `
     <div class="assistant-head">
-      <div class="claude-avatar-mini brand-logo"><img class="raptor-mark" src="/logo-mark.png?v=1" alt=""></div>
+      <div class="claude-avatar-mini brand-logo"><span class="raptor-mark dino-mini" aria-hidden="true"></span></div>
       <span class="assistant-name">Blue</span>
     </div>
     <div class="msg-bubble">
@@ -1871,7 +1871,7 @@ function appendAssistantMsgStatic(msg) {
 
   row.innerHTML = `
     <div class="assistant-head">
-      <div class="claude-avatar-mini brand-logo"><img class="raptor-mark" src="/logo-mark.png?v=1" alt=""></div>
+      <div class="claude-avatar-mini brand-logo"><span class="raptor-mark dino-mini" aria-hidden="true"></span></div>
       <span class="assistant-name">Blue</span>
     </div>
     <div class="msg-bubble">
@@ -1907,7 +1907,7 @@ function renderAssistantCard(htmlContent) {
   row.className = 'msg-row assistant';
   row.innerHTML = `
     <div class="assistant-head">
-      <div class="claude-avatar-mini brand-logo"><img class="raptor-mark" src="/logo-mark.png?v=1" alt=""></div>
+      <div class="claude-avatar-mini brand-logo"><span class="raptor-mark dino-mini" aria-hidden="true"></span></div>
       <span class="assistant-name">Blue</span>
     </div>
     <div class="msg-bubble">
