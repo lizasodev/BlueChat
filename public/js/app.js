@@ -799,25 +799,31 @@ function updateModeUI() {
         : 'Modo Cliente: Configura tu API Key de Claude para comenzar a interactuar.';
     }
   } else {
-    // Hoster mode
+    // Cuenta de Claude vinculada en el servidor
     const isHostLoggedIn = serverAuthInfo && serverAuthInfo.loggedIn;
+    const unverified = !isHostLoggedIn && serverAuthInfo && serverAuthInfo.unverified;
+    const isAdmin = currentUser?.role === 'admin';
     if (btnModeIndicator && modePillText && modePillDot) {
       if (isHostLoggedIn || clientApiKey) {
         btnModeIndicator.className = 'mode-pill-btn hoster';
-        modePillText.textContent = clientApiKey ? 'Key Propia' : 'Modo Hoster';
+        modePillText.textContent = clientApiKey ? 'Key propia' : 'Claude';
         btnModeIndicator.title = isHostLoggedIn
-          ? `Modo Hoster: Cuenta activa (${serverAuthInfo.email || 'Compartida'})`
-          : 'Modo Hoster: Usando clave personal';
+          ? `Claude conectado (${serverAuthInfo.email || 'cuenta del servidor'})`
+          : 'Usando tu clave personal de Claude';
       } else {
         btnModeIndicator.className = 'mode-pill-btn client-missing';
-        modePillText.textContent = 'Vincular Claude';
-        btnModeIndicator.title = 'Modo Hoster: El anfitrión aún no ha iniciado sesión. Clic para ver instrucciones.';
+        modePillText.textContent = unverified ? 'Claude sin verificar' : 'Claude sin conectar';
+        btnModeIndicator.title = isAdmin
+          ? 'No se pudo confirmar la cuenta de Claude del servidor. Clic para ver cómo vincularla.'
+          : 'Claude no está disponible ahora mismo en el servidor. Puedes usar tu propia clave (clic).';
       }
     }
     if (emptySubtext) {
       emptySubtext.textContent = isHostLoggedIn
-        ? `Modo Hoster: Conectado a la cuenta compartida de Claude (${serverAuthInfo.email || 'Plan Pro'}).`
-        : 'Modo Hoster: El anfitrión debe vincular su cuenta con "pnpm auth:login" o definir ANTHROPIC_API_KEY en .env.';
+        ? `Claude conectado (${serverAuthInfo.email || 'cuenta del servidor'}).`
+        : (isAdmin
+            ? 'Claude no está vinculado en el servidor: vincúlalo con "pnpm auth:login" o define ANTHROPIC_API_KEY en .env.'
+            : 'Claude no está disponible ahora mismo en el servidor. Avisa a quien lo administra o usa tu propia clave.');
     }
   }
   if (shellReady) updateUserIdentity();
@@ -2347,7 +2353,7 @@ function handleSlashStatus() {
 
   const keyStatusText = clientApiKey
     ? 'Clave personal configurada'
-    : (appMode === 'Hoster' ? 'Cuenta compartida del anfitrión' : 'Clave requerida (no configurada)');
+    : (appMode === 'Hoster' ? 'Cuenta de Claude del servidor' : 'Clave requerida (no configurada)');
 
   renderAssistantCard(`
     <div class="interactive-card">
@@ -2369,8 +2375,8 @@ function handleSlashStatus() {
           <div style="font-weight:600; margin-top:3px;">${escapeHtml(modeInfo.label)}</div>
         </div>
         <div style="background:var(--bg-input); padding:10px; border-radius:8px; border:1px solid var(--border-subtle);">
-          <div style="color:var(--text-subtle); font-size:0.72rem; text-transform:uppercase;">Modo Servidor & Clave</div>
-          <div style="font-weight:600; margin-top:3px;">Modo ${escapeHtml(appMode)} &bull; ${escapeHtml(keyStatusText)}</div>
+          <div style="color:var(--text-subtle); font-size:0.72rem; text-transform:uppercase;">Claude</div>
+          <div style="font-weight:600; margin-top:3px;">${escapeHtml(keyStatusText)}</div>
         </div>
       </div>
     </div>
@@ -3235,15 +3241,19 @@ function openKeyModal() {
       keyModalModeDesc.textContent = 'El anfitrión ha configurado este servidor en Modo Cliente. Tu clave se almacena únicamente en tu navegador/móvil y no se comparte con otros usuarios ni con el anfitrión.';
     } else {
       const isHostLoggedIn = serverAuthInfo && serverAuthInfo.loggedIn;
-      keyModalModeBadge.textContent = 'Modo Hoster';
+      const isAdmin = currentUser?.role === 'admin';
+      keyModalModeBadge.textContent = 'Claude';
       keyModalModeBadge.className = isHostLoggedIn ? 'mode-badge-pill hoster' : 'mode-badge-pill client';
       if (isHostLoggedIn) {
         const plan = serverAuthInfo.subscriptionType ? serverAuthInfo.subscriptionType.toUpperCase() : 'PRO';
-        keyModalModeStatus.textContent = `Cuenta activa (${serverAuthInfo.email || 'Conectada'} - Plan ${plan})`;
-        keyModalModeDesc.textContent = `El servidor está en Modo Hoster: el anfitrión comparte su suscripción o cuenta (${serverAuthInfo.email || 'Claude'}). Puedes enviar prompts sin necesidad de ingresar ninguna clave. Si deseas usar tu propia clave para no consumir la cuota del anfitrión, puedes ingresarla aquí.`;
+        keyModalModeStatus.textContent = `Conectado (${serverAuthInfo.email || 'cuenta del servidor'} - Plan ${plan})`;
+        keyModalModeDesc.textContent = 'Puedes enviar prompts sin ninguna clave. Si prefieres usar tu propia clave para no gastar la cuota de la cuenta del servidor, puedes ingresarla aquí.';
+      } else if (isAdmin) {
+        keyModalModeStatus.textContent = serverAuthInfo?.unverified ? 'No se pudo verificar la cuenta' : 'Cuenta no vinculada';
+        keyModalModeDesc.textContent = 'Para vincularla: 1) en la consola del servidor ejecuta "pnpm auth:login", o 2) añade ANTHROPIC_API_KEY en el archivo .env. También puedes ingresar una clave personal aquí abajo.';
       } else {
-        keyModalModeStatus.textContent = '⚠️ Cuenta del anfitrión no vinculada';
-        keyModalModeDesc.textContent = 'El anfitrión aún no ha iniciado sesión en Claude Code. Para vincularla: 1) En la consola del servidor ejecuta "pnpm auth:login", o 2) Añade ANTHROPIC_API_KEY en el archivo .env. También puedes ingresar una clave personal aquí abajo.';
+        keyModalModeStatus.textContent = 'Claude no disponible en el servidor';
+        keyModalModeDesc.textContent = 'Ahora mismo el servidor no tiene Claude disponible. Avisa a quien lo administra o ingresa tu propia clave aquí abajo.';
       }
     }
   }
