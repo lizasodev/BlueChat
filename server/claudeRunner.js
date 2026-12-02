@@ -260,6 +260,8 @@ export function getClaudeAuthStatus(clientApiKey = null) {
   } catch (err) {
     return {
       loggedIn: false,
+      // No se pudo comprobar (binario ausente, timeout...): no es lo mismo que «sin cuenta»
+      unverified: true,
       mode: appMode,
       error: err.message
     };
